@@ -1,4 +1,5 @@
 import passport from 'passport';
+import {isLegacyIdentity} from './identityScope.js';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { Strategy as FacebookStrategy } from 'passport-facebook';
 import AppleStrategy from 'passport-apple';
@@ -21,6 +22,7 @@ passport.deserializeUser(async (identity, done) => {
  */
 export async function findOrCreateOAuthUser({ provider, providerId, email, emailVerified = false, currentUserId, displayName, avatarUrl }) {
   if (!providerId) throw new Error('Provider identity is missing.');
+  if (currentUserId && !isLegacyIdentity(await getUser(currentUserId))) throw Error('Legacy identity required');
   const linked = await pool.query(
     `SELECT u.* FROM oauth_accounts oa
      JOIN users u ON u.id = oa.user_id
@@ -28,6 +30,7 @@ export async function findOrCreateOAuthUser({ provider, providerId, email, email
     [provider, providerId]
   );
   if (linked.rows[0]) {
+    if (!isLegacyIdentity(linked.rows[0])) throw Error('Legacy identity required');
     if (currentUserId && currentUserId !== linked.rows[0].id) throw new Error('This Google identity belongs to a different account. Sign out first.');
     if (emailVerified) await verifyUser(linked.rows[0].id);
     await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [linked.rows[0].id]);
@@ -36,7 +39,7 @@ export async function findOrCreateOAuthUser({ provider, providerId, email, email
 
   let user = null;
   if (email) {
-    const byEmail = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.toLowerCase()]);
+    const byEmail = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL', [email.toLowerCase()]);
     user = byEmail.rows[0] || null;
     if (user && (!emailVerified || currentUserId !== user.id)) {
       throw new Error('Sign in with your existing password before linking this provider. Use password reset if needed.');

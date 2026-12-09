@@ -39,6 +39,7 @@ export async function consumeHubLaunchTicket(ticket) {
       "x-v79-signature":signature,
     },
     body,
+    redirect:"error",
     signal:AbortSignal.timeout(5000),
   });
   const payload = await response.json().catch(() => ({}));

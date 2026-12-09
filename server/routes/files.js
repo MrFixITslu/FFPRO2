@@ -37,6 +37,7 @@ router.post('/upload', limiter, uploadGate, uploadOne, async(req,res)=>{
     id: req.body?.fileId || undefined,
     userId: req.user.id,
     projectId: req.body?.projectId || null,
+    category: req.body?.category,
     fileName: name,
     fileType,
     fileSize: req.file.buffer.length,

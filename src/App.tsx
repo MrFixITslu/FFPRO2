@@ -457,7 +457,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (!authChecked || authUser) return;
-    window.location.replace('/api/platform/start');
+    window.location.replace(window.location.pathname === "/" && !window.location.search && !window.location.hash ? "/brand/official/v1/public-preview-v1.html" : "/api/platform/start");
   }, [authChecked, authUser]);
 
   // Fetch and poll real-time market prices from our public endpoint
@@ -581,6 +581,7 @@ const App: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   // --- Per-account cloud sync state ---
+  const [loadedAccountId, setLoadedAccountId] = useState<string | null>(null);
   const [cloudLoaded, setCloudLoaded] = useState(false); // has the initial pull for THIS account finished?
   const [cloudVersion, setCloudVersion] = useState(0);
   const cloudVersionRef = useRef(0);
@@ -687,7 +688,8 @@ const App: React.FC = () => {
     recurringExpenses,
     recurringIncomes,
     activeUnreadEmails,
-    Array.from(gmailDismissedIds || [])
+    Array.from(gmailDismissedIds || []),
+    authChecked && isAuthenticated && cloudLoaded && loadedAccountId === authUser?.id
   );
 
   // PWA Install Prompt
@@ -827,7 +829,7 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!authChecked || !authUser) return;
     let cancelled = false;
-    setCloudLoaded(false);baseStateRef.current=null;conflictRef.current=false;setConflictPaths([]);
+    setLoadedAccountId(null);setCloudLoaded(false);baseStateRef.current=null;conflictRef.current=false;setConflictPaths([]);
     const cachedOwner=localStorage.getItem(STORAGE_KEYS.DATA_OWNER);
     const legacy = cachedOwner === authUser.id ? getFullState() : null;
     if(cachedOwner !== authUser.id) clearLocalData();
@@ -851,7 +853,7 @@ const App: React.FC = () => {
         if(!data)data=legacy || {transactions:[],events:[],lastUpdated:new Date().toISOString()} as AppState;
         baseStateRef.current=remote.data || ({...data,transactions:[],events:[]} as AppState);
         latestStateRef.current=data;applyRemoteState(data);updateCloudVersion(remote.version);
-        setCloudLastSyncTime(remote.updatedAt);setCloudLoaded(true);
+        setCloudLastSyncTime(remote.updatedAt);setLoadedAccountId(authUser.id);setCloudLoaded(true);
         setHasUnsavedChanges(!sameState(data,remote.data));
         if(!conflictRef.current)setCloudError(null);
       } catch(error:any) {
@@ -1136,6 +1138,7 @@ const App: React.FC = () => {
     if(authUser && cloudLoaded)await checkpointService.clear(authUser.id);
     clearLocalData();
     badgeService.clearBadge();
+    setLoadedAccountId(null);
     setCloudLoaded(false);
     setCloudVersion(0);
     setCloudError(null);

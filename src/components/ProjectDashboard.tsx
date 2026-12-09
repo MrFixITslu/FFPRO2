@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Wallet, CheckCircle2, Clock, Activity, Users, ArrowUpRight, ArrowDownRight, FileText, Tag, Shield, RefreshCw, FolderCheck, RotateCcw, Award, Archive, XCircle } from 'lucide-react';
 import { BudgetEvent, ProjectMember } from '../types';
 import { ProjectGrantMatcher } from './ProjectGrantMatcher';
+import JobFinancialPanel from './JobFinancialPanel';
 
 interface Props {
   event: BudgetEvent;
@@ -60,6 +61,7 @@ const ProjectDashboard: React.FC<Props> = ({ event, members, onViewLogs, onClose
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {event.tiquet && event.sharedProjectId && (event.role === 'owner' || event.role === 'editor') && <JobFinancialPanel key={event.sharedProjectId} projectId={event.sharedProjectId} />}
       {/* Project Status / Closeout Banner */}
       {isClosed && (
         <div className="bg-stone-900 text-white rounded-xl p-4 sm:p-5 border border-stone-800 shadow-sm relative overflow-hidden">
@@ -122,7 +124,7 @@ const ProjectDashboard: React.FC<Props> = ({ event, members, onViewLogs, onClose
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-stone-200 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <Wallet className="w-4 h-4 text-indigo-500" />
-            <span className="text-[9px] font-bold text-stone-400 uppercase tracking-wider">Spent</span>
+            <span className="text-[9px] font-bold text-stone-400 uppercase tracking-wider">{event.tiquet ? 'General planner spend (not job costing)' : 'Spent'}</span>
           </div>
           <p className="text-lg sm:text-xl font-bold text-stone-800 tabular-nums">${stats.spent.toLocaleString()}</p>
           {stats.budget > 0 && (

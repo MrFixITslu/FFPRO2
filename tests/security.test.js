@@ -68,7 +68,14 @@ test('security and persistence integration',async t=>{
     });
     let fileId;
     await t.test('only the owner can read or delete personal files; active uploads rejected',async()=>{
-      const form=new FormData();form.append('file',new Blob(['private text']), 'notes.txt');form.append('projectId','personal-plan');
+      // Project documents intentionally require PostgreSQL. Exercise that
+      // boundary in JSON mode, then verify unassociated personal storage.
+      if (!db.realPool) {
+        const blocked=new FormData();blocked.append('file',new Blob(['private text']),'notes.txt');blocked.append('projectId','personal-plan');
+        assert.equal((await owner.request('/api/files/upload',{method:'POST',body:blocked})).status,503);
+      }
+      const form=new FormData();form.append('file',new Blob(['private text']), 'notes.txt');
+      if (db.realPool) form.append('projectId','personal-plan');
       const uploaded=await owner.request('/api/files/upload',{method:'POST',body:form});assert.equal(uploaded.status,201,await uploaded.clone().text());fileId=(await uploaded.json()).files[0].id;
       const file=await owner.request(`/api/files/${fileId}`);assert.equal(file.status,200);assert.match(file.headers.get('content-disposition'),/attachment/);assert.equal(await file.text(),'private text');
       assert.equal((await other.request(`/api/files/${fileId}`)).status,404);

@@ -23,17 +23,17 @@ function db({role='owner',state='in-planning',tasksComplete=true,wrongTenant=fal
       if(sql==='BEGIN')return {rows:[]};
       if(sql==='COMMIT'){commits++;return {rows:[]}};
       if(sql==='ROLLBACK'){rollbacks++;return {rows:[]}};
-      if(sql.includes('SELECT role FROM project_members'))return {rows:role?[{role}]:[]};
+      if(sql.includes('SELECT m.role,u.hub_organization_id FROM project_members'))return {rows:role?[{role,hub_organization_id:ORG}]:[]};
       if(sql.includes('SELECT id,project_type,data,version FROM projects'))
         return {rows:[{id:P,project_type:'service',data,version:1+updated}]};
       if(sql.includes('SELECT organization_id,tiquet_job_id,state FROM tiquet_planning_links'))
         return {rows:[{organization_id:ORG,tiquet_job_id:JOB,state:status}]};
       if(sql.includes('SELECT l.state,p.data FROM tiquet_planning_links'))
         return {rows:[{state:status,data}]};
-      if(sql.includes('SELECT id,file_name,file_type,file_size,file_data FROM system_files')){
+      if(sql.includes('SELECT id,project_id,file_name,file_type,file_size,file_data,storage_version,file_iv,file_auth_tag FROM system_files')){
         const fileData=Buffer.from('synthetic-integration-document');
         return {rows:params[1].map(id=>({
-          id,file_name:'synthetic.pdf',file_type:'application/pdf',
+          id,project_id:P,storage_version:0,file_name:'synthetic.pdf',file_type:'application/pdf',
           file_size:fileData.length,file_data:fileData
         }))};
       }
@@ -93,11 +93,9 @@ test('Closing is only allowed from Review-ready and preserves tenant boundary',a
   await assert.rejects(()=>closeTiquetServiceProject(x.pool,{
     organizationId:ORG,jobId:JOB,projectId:P}),e=>e.status===409);
   const y=db({state:'review-ready'});
-  const a=await closeTiquetServiceProject(y.pool,{organizationId:ORG,jobId:JOB,projectId:P});
-  const b=await closeTiquetServiceProject(y.pool,{organizationId:ORG,jobId:JOB,projectId:P});
-  assert.equal(a.duplicate,false);assert.equal(b.duplicate,true);
-  assert.equal(y.get().status,'closed');assert.equal(y.get().data.status,'closed');
-  assert.equal(y.get().updated,1);
+  await assert.rejects(closeTiquetServiceProject(y.pool,{organizationId:ORG,jobId:JOB,projectId:P}),e=>e.code==='TERMS_REQUIRED');
+  assert.equal(y.get().status,'review-ready');
+  assert.equal(y.get().updated,0);
 });
 
 test('Unrecognised project UUIDs and duplicate selected artefacts are rejected',async()=>{

@@ -8,7 +8,7 @@
 class BadgeService {
   private currentCount: number = 0;
   private originalTitle: string = 'Fire Finance Pro';
-  private originalFaviconHref: string = '/favicon.png';
+  private originalFaviconHref: string = '/brand/official/v1/ffpro-64.png?v=badge-v2';
   private broadcastChannel: BroadcastChannel | null = null;
   private serviceWorkerRegistration: ServiceWorkerRegistration | null = null;
   private canvas: HTMLCanvasElement | null = null;

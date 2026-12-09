@@ -114,42 +114,23 @@ export const FileViewerModal: React.FC<FileViewerModalProps> = ({
         let blob: Blob | null = null;
         let text: string | null = null;
 
-        // Check if doc content is directly in internal store (.fdoc, .fcel, etc.)
-        if (fileCategory === 'fdoc' || fileCategory === 'fcel') {
-          text = await getInternalDoc(file.id);
-        }
-
-        // Try hard drive / filesystem if available
-        if (!text && !blob && directoryHandle && file.storageType === 'filesystem') {
-          try {
-            blob = await getFileFromHardDrive(directoryHandle, file.storageRef);
-          } catch (e) {
-            console.warn('Could not read from filesystem, trying IDB/API fallback');
-          }
-        }
-
-        // Try IndexedDB blob store
-        if (!text && !blob) {
-          blob = await getFileBlob(file.id);
-        }
-
-        // Try System database / API route
-        if (!text && !blob && (file.systemFileId || file.storageType === 'database' || file.downloadUrl)) {
+        const serverBacked = !!(file.systemFileId || file.storageType === 'database' || file.downloadUrl);
+        if (serverBacked) {
           const targetId = file.systemFileId || file.id;
           const res = await fetch(`/api/files/${encodeURIComponent(targetId)}`, {
-            credentials: 'include'
+            credentials: 'include', cache: 'no-store'
           });
-          if (res.ok) {
-            blob = await res.blob();
+          if (!res.ok) throw new Error('Server could not authorise or retrieve this file.');
+          blob = await res.blob();
+        } else {
+          // Legacy personal-device files only. Server-backed content must never
+          // fall back to a stale cache after an access denial.
+          if (fileCategory === 'fdoc' || fileCategory === 'fcel') text = await getInternalDoc(file.id);
+          if (!text && directoryHandle && file.storageType === 'filesystem') {
+            try { blob = await getFileFromHardDrive(directoryHandle, file.storageRef); } catch { /* legacy fallback */ }
           }
-        }
-
-        // Try text fallback from internal doc
-        if (!text && !blob) {
-          text = await getInternalDoc(file.id);
-          if (text) {
-            blob = new Blob([text], { type: file.type || 'text/plain' });
-          }
+          if (!text && !blob) blob = await getFileBlob(file.id);
+          if (!text && !blob) text = await getInternalDoc(file.id);
         }
 
         if (!isCurrent) return;
@@ -315,7 +296,7 @@ export const FileViewerModal: React.FC<FileViewerModalProps> = ({
                 <span>•</span>
                 <span>{file.timestamp ? new Date(file.timestamp).toLocaleString() : 'Recent'}</span>
                 <span>•</span>
-                <span className="capitalize">{file.storageType === 'database' ? 'System Cloud DB' : file.storageType === 'indexeddb' ? 'Encrypted Vault' : 'Mirror Drive'}</span>
+                <span className="capitalize">{file.storageType === 'database' ? 'System Cloud DB' : file.storageType === 'indexeddb' ? 'Local browser storage' : 'Mirror Drive'}</span>
               </div>
             </div>
           </div>
@@ -628,7 +609,7 @@ export const FileViewerModal: React.FC<FileViewerModalProps> = ({
                       <span className="text-[10px] uppercase font-bold text-stone-500 block">Storage Vault</span>
                       <span className="text-stone-200 font-semibold">
                         {file.storageType === 'database' ? 'System Database (Direct Cloud Synced)' :
-                         file.storageType === 'indexeddb' ? 'Client-Side Encrypted Storage' : 'Hard Drive Mirror'}
+                         file.storageType === 'indexeddb' ? 'Local browser storage' : 'Hard Drive Mirror'}
                       </span>
                     </div>
                   </div>

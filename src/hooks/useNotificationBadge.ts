@@ -18,9 +18,10 @@ export function useNotificationBadge(
   recurringExpenses: RecurringExpense[] = [],
   recurringIncomes: RecurringIncome[] = [],
   activeUnreadEmails: GmailPlanningNotification[] = [],
-  dismissedIds: string[] = []
+  dismissedIds: string[] = [],
+  sessionReady = false
 ) {
-  const [syncedUnreadCount, setSyncedUnreadCount] = useState<number>(() => badgeService.getCount());
+  const [syncedUnreadCount, setSyncedUnreadCount] = useState<number>(0);
   const dismissedSet = useMemo(() => new Set(dismissedIds), [dismissedIds]);
 
   // Calculate unread counts from active local data
@@ -105,15 +106,19 @@ export function useNotificationBadge(
 
   // Synchronize with BadgeService whenever local breakdown changes
   useEffect(() => {
+    // Never publish account-derived badge counts before session and account hydration.
+    if (!sessionReady) { setSyncedUnreadCount(0); return; }
     badgeService.setBadge(breakdown.total);
     setSyncedUnreadCount(breakdown.total);
 
     // Sync to backend via lightweight POST with debounce
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch('/api/notifications/sync-count', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        signal: controller.signal,
         body: JSON.stringify({
           unreadCount: breakdown.total,
           breakdown
@@ -121,11 +126,12 @@ export function useNotificationBadge(
       }).catch(() => {});
     }, 1000);
 
-    return () => clearTimeout(timer);
-  }, [breakdown]);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [breakdown.tasks, breakdown.calendar, breakdown.financial, breakdown.gmail, breakdown.total, sessionReady]);
 
   // Subscribe to real-time updates from other sessions / devices
   useEffect(() => {
+    if (!sessionReady) return;
     // 1. Subscribe to local badge service events
     const unsubBadge = badgeService.subscribe((count) => {
       setSyncedUnreadCount(count);
@@ -143,7 +149,7 @@ export function useNotificationBadge(
       unsubBadge();
       unsubRealtime();
     };
-  }, []);
+  }, [sessionReady]);
 
   const badgeLabel = useMemo(() => {
     return badgeService.formatBadgeCount(syncedUnreadCount);

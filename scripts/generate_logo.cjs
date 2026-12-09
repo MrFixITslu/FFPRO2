@@ -165,17 +165,13 @@ export default APP_LOGO;
     fs.writeFileSync(path.join(__dirname, '../dist/logo.png'), pngBuffer);
   }
 
-  // Favicon (256x256)
-  const iconImg = await loadImage(`data:image/svg+xml;base64,${base64IconSvg}`);
-  const favCanvas = createCanvas(256, 256);
-  const favCtx = favCanvas.getContext('2d');
-  favCtx.drawImage(iconImg, 0, 0, 256, 256);
-  const favBuffer = favCanvas.toBuffer('image/png');
-  fs.writeFileSync(path.join(__dirname, '../public/favicon.png'), favBuffer);
+  // Generate correctly sized icons from the same square brand source.
+  await require('./generate_pwa_icons.cjs').generatePwaIcons();
   if (fs.existsSync(path.join(__dirname, '../dist'))) {
-    fs.writeFileSync(path.join(__dirname, '../dist/favicon.png'), favBuffer);
+    for (const file of ['favicon.png', 'app-icon-512.png', 'app-icon-maskable-512.png']) {
+      fs.copyFileSync(path.join(__dirname, '../public', file), path.join(__dirname, '../dist', file));
+    }
   }
-  console.log('✓ Generated public/logo.png, public/favicon.png, logo.png, app_logo_1788351745024.jpg');
 
   console.log('All logo assets successfully generated!');
 }

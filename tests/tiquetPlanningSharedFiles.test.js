@@ -15,12 +15,12 @@ function mock(){
   const inserted=[];
   const bytes=Buffer.from('synthetic private document');
   const rows=[
-    {id:A,file_name:'approved.pdf',file_type:'application/pdf',file_size:bytes.length,file_data:bytes},
-    {id:B,file_name:'private.pdf',file_type:'application/pdf',file_size:bytes.length,file_data:bytes}
+    {id:A,file_name:'approved.pdf',file_type:'application/pdf',file_size:bytes.length,file_data:bytes,storage_version:0,project_id:P},
+    {id:B,file_name:'private.pdf',file_type:'application/pdf',file_size:bytes.length,file_data:bytes,storage_version:0,project_id:P}
   ];
   return {inserted,bytes,client:{
     query:async(sql,params=[])=>{
-      if(sql.includes('SELECT id,file_name,file_type,file_size,file_data FROM system_files'))
+      if(sql.includes('SELECT id,project_id,file_name,file_type,file_size,file_data,storage_version,file_iv,file_auth_tag FROM system_files'))
         return {rows:rows.filter(x=>params[1].includes(x.id))};
       if(sql.includes('INSERT INTO tiquet_planning_shared_files')){
         inserted.push(params);return {rows:[]};
@@ -77,6 +77,7 @@ test('File retrieval verifies immutable content fingerprint',async()=>{
   const pool={query:async()=>({rows:[{
     approved_name:'approved.pdf',approved_type:'application/pdf',
     approved_size:bytes.length,approved_sha256:crypto.createHash('sha256').update(bytes).digest('hex'),
+    id:A,project_id:P,file_name:'approved.pdf',file_type:'application/pdf',file_size:bytes.length,storage_version:0,
     file_data:changed?Buffer.from('tampered bytes!'):bytes
   }]})};
   const scope={projectId:P,organizationId:ORG,jobId:JOB,fileId:A};

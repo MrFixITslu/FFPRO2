@@ -1,0 +1,1 @@
+(()=>{'use strict';for(const link of document.querySelectorAll('link[data-v79-optional-style]')){const activate=()=>{link.media='all'};if(link.sheet)activate();else link.addEventListener('load',activate,{once:true})}})();
