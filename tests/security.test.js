@@ -11,6 +11,8 @@ process.env.NODE_ENV='test';
 process.env.DATABASE_FILE=path.join(folder,'db.json');
 process.env.ENCRYPTION_KEY_FILE=path.join(folder,'key');
 process.env.DATA_ENCRYPTION_KEY=crypto.randomBytes(32).toString('base64');
+// Independent ephemeral key for PostgreSQL vault fixtures, never a deployed key.
+process.env.VAULT_FILE_ENCRYPTION_KEY=crypto.randomBytes(32).toString('base64');
 process.env.SESSION_SECRET=crypto.randomBytes(32).toString('hex');
 process.env.DATABASE_URL=process.env.TEST_DATABASE_URL || '';
 process.env.FRONTEND_URL='http://localhost:3197';
@@ -77,9 +79,20 @@ test('security and persistence integration',async t=>{
       const form=new FormData();form.append('file',new Blob(['private text']), 'notes.txt');
       if (db.realPool) form.append('projectId','personal-plan');
       const uploaded=await owner.request('/api/files/upload',{method:'POST',body:form});assert.equal(uploaded.status,201,await uploaded.clone().text());fileId=(await uploaded.json()).files[0].id;
+      if(db.realPool){
+        const row=(await db.realPool.query('SELECT storage_version,file_data,file_iv,file_auth_tag FROM system_files WHERE id=$1',[fileId])).rows[0];
+        assert.equal(row.storage_version,1);
+        assert.equal(row.file_data.length,Buffer.byteLength('private text'));
+        assert.notDeepEqual(row.file_data,Buffer.from('private text'));
+        assert.equal(row.file_iv.length,12);assert.equal(row.file_auth_tag.length,16);
+      }
       const file=await owner.request(`/api/files/${fileId}`);assert.equal(file.status,200);assert.match(file.headers.get('content-disposition'),/attachment/);assert.equal(await file.text(),'private text');
       assert.equal((await other.request(`/api/files/${fileId}`)).status,404);
       assert.equal((await other.request(`/api/files/${fileId}`,{method:'DELETE'})).status,404);
+      for (const invalid of ['undefined','not-a-file','------------------------------------']) {
+        assert.equal((await owner.request(`/api/files/${invalid}`)).status,404);
+        assert.equal((await owner.request(`/api/files/${invalid}`,{method:'DELETE'})).status,404);
+      }
       assert.throws(()=>safeFileType('attack.html',Buffer.from('<script>alert(1)</script>')));
       assert.throws(()=>safeFileType('attack.png',Buffer.from('<svg onload=alert(1)>')));
     });

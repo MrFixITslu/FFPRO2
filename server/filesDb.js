@@ -6,6 +6,7 @@ import { hasPostgres, realPool, readDB, writeDB } from './db.js';
 
 const nowISO = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
+const validFileId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 function sanitizeFileMetadata(row) {
   if (!row) return null;
@@ -191,7 +192,7 @@ export const filesDb = {
   },
   async getFileById(id,userId) {
     if(!userId) throw forbidden();
-    if(!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    if(!validFileId(id)) return null;
     const file=await implementation().getFileById(id);
     if(!(await fileAccess(file,userId)))return null;
     if(!file.encryptedRow)return file;
@@ -200,6 +201,7 @@ export const filesDb = {
   },
   async deleteFile(id,userId) {
     if(!userId) throw forbidden();
+    if(!validFileId(id)) return false;
     const file=await implementation().getFileById(id);
     if(!(await fileAccess(file,userId,true))) return false;
     // Business documents are retained until an audited archive/purge workflow is approved.
