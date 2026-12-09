@@ -35,11 +35,27 @@ export function parsePlanningApproval(body) {
       body.approval !== 'client-quote-approved' ||
       !Number.isFinite(time) || Math.abs(Date.now()-time) > 365*86400000)
     throw new PlanningContractError('INVALID', 'Invalid approval.');
-  const fingerprint = crypto.createHash('sha256').update(JSON.stringify([
-    organizationId, jobId, ticketNumber, customerName, eventId
-  ])).digest('hex');
+  let finance;
+  if (body.version === 2) {
+    const f = body.finance;
+    const validMinor = n => Number.isSafeInteger(n) && n >= 0;
+    if (!f || !['XCD','USD'].includes(f.currency) || !validMinor(f.agreedValueMinor) ||
+        !(f.budgetMinor === null || validMinor(f.budgetMinor)) ||
+        !['review_pending','twenty_percent','waived'].includes(f.depositPolicy) ||
+        (f.depositPolicy === 'review_pending' && f.depositMinor !== null) ||
+        (f.depositPolicy === 'waived' && f.depositMinor !== 0) ||
+        (f.depositPolicy === 'twenty_percent' && f.depositMinor !== Math.round(f.agreedValueMinor / 5)))
+      throw new PlanningContractError('INVALID_FINANCE','Invalid approved commercial terms.');
+    finance = {currency:f.currency,agreedValueMinor:f.agreedValueMinor,budgetMinor:f.budgetMinor,
+      depositPolicy:f.depositPolicy,depositMinor:f.depositMinor};
+  } else if (body.version !== undefined || body.finance !== undefined) {
+    throw new PlanningContractError('INVALID_VERSION','Unsupported approval version.');
+  }
+  const identity=[organizationId, jobId, ticketNumber, customerName, eventId];
+  if(finance) identity.push(2,jobTitle,new Date(time).toISOString(),finance);
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
   return { organizationId, jobId, ticketNumber, customerName, jobTitle, eventId,
-    approvedAt: new Date(time).toISOString(), fingerprint };
+    approvedAt: new Date(time).toISOString(), fingerprint, ...(finance?{finance}:{}) };
 }
 
 export function buildTiquetServiceProject(event) {
@@ -54,6 +70,7 @@ export function buildTiquetServiceProject(event) {
     ], lastUpdated:new Date().toISOString(), source:'tiquet',
     tiquet: { organizationId:event.organizationId, jobId:event.jobId,
       ticketNumber:event.ticketNumber, approvedAt:event.approvedAt,
-      planningStatus:'in-planning', approvedFileIds:[] }
+      planningStatus:'in-planning', approvedFileIds:[],
+      finance: event.finance || null, commercialTermsStatus: event.finance ? 'recorded' : 'reconciliation-required' }
   }};
 }

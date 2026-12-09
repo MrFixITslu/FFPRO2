@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import {createRequire} from 'node:module';
+import {parsePlanningApproval} from '../server/tiquetPlanningContract.js';
+import {initTiquetPlanningSchema,createApprovedPlanningProject} from '../server/tiquetPlanningStore.js';
+import {recordReservationMaterial,recordMaterialEvent} from '../server/posMaterialCosts.js';
+import {installPgOutbox,poolAdapter} from '../dashboard-events/postgres-dashboard-outbox.mjs';
+import {commercialPortfolio} from '../server/commercialPortfolio.js';
+import {projectCostSummary} from '../server/tiquetProjectCosts.js';
+import {reviewProjectFinance,COST_CATEGORIES} from '../server/projectFinanceReview.js';
+import {recordCommercialStage} from '../server/tiquetCommercialStage.js';
+import {markTiquetReviewReady,closeTiquetServiceProject} from '../server/tiquetPlanningLifecycle.js';
+import {encryptVaultFile} from '../server/vaultFileCrypto.js';
+import {getApprovedPlanningFile} from '../server/tiquetPlanningSharedFiles.js';
+import {projectFinancials} from '../server/jobFinancials.js';
+const {Pool}=createRequire(import.meta.url)('pg');
+const port=Number(process.env.V79_QA_PORT);
+if(!Number.isInteger(port)||port<1024||!process.env.V79_QA_PASSWORD||process.env.V79_QA_DISPOSABLE!=='yes')throw Error('Disposable QA database required');
+const pool=new Pool({host:'127.0.0.1',port,database:'commercialqa',user:'commercialqa',password:process.env.V79_QA_PASSWORD,ssl:false,connectionTimeoutMillis:5000,statement_timeout:5000,max:8});
+const org='qa-caribbean-org-1',tenant='qa-pos-tenant-1',job='qa-commercial-job-1',owner=crypto.randomUUID(),outsider=crypto.randomUUID(),editor=crypto.randomUUID(),fileId=crypto.randomUUID(),op='stock-qa-operation-1',approval='approval-qa-commercial-1';
+const secret=crypto.randomBytes(32).toString('hex'),env={POS_JOB_COST_TENANT_CREDENTIALS_JSON:JSON.stringify({[tenant]:{organizationId:org,secret}})};
+process.env.VAULT_FILE_ENCRYPTION_KEY=crypto.randomBytes(32).toString('base64');
+try{
+ const db=(await pool.query('SELECT current_database() AS db,current_user AS username')).rows[0];
+ assert.deepEqual(db,{db:'commercialqa',username:'commercialqa'});
+ await pool.query(`CREATE TABLE users(id uuid PRIMARY KEY,hub_organization_id text,hub_finance_owner boolean);
+ CREATE TABLE user_data(user_id uuid PRIMARY KEY,version int,updated_at timestamptz);
+ CREATE TABLE projects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),owner_id uuid REFERENCES users(id),name text,project_type text,data jsonb,version int DEFAULT 1,updated_at timestamptz DEFAULT now());
+ CREATE TABLE project_members(project_id uuid REFERENCES projects(id),user_id uuid REFERENCES users(id),role text,PRIMARY KEY(project_id,user_id));
+ CREATE TABLE system_files(id uuid PRIMARY KEY,project_id text,file_name text,file_type text,file_size bigint,file_data bytea,storage_version smallint NOT NULL DEFAULT 0,file_iv bytea,file_auth_tag bytea);`);
+ await initTiquetPlanningSchema(pool);await initTiquetPlanningSchema(pool);
+ const outbox=await installPgOutbox('ffpro',poolAdapter(pool));
+ await pool.query('INSERT INTO users VALUES($1,$4,true),($2,$5,true),($3,$4,false)',[owner,outsider,editor,org,'qa-caribbean-org-2']);
+ const approvalBody={version:2,organizationId:org,jobId:job,ticketNumber:'TK-QA-001',customerName:'Synthetic QA client',jobTitle:'Synthetic network job',eventId:approval,approval:'client-quote-approved',approvedAt:new Date().toISOString(),finance:{currency:'XCD',agreedValueMinor:20000,budgetMinor:12000,depositPolicy:'twenty_percent',depositMinor:4000}};
+ const event=parsePlanningApproval(approvalBody);
+ const a=await createApprovedPlanningProject(pool,event);
+ const projectId=a.projectId;
+ assert.equal((await createApprovedPlanningProject(pool,event)).projectId,projectId);
+ await assert.rejects(createApprovedPlanningProject(pool,parsePlanningApproval({...approvalBody,finance:{...approvalBody.finance,budgetMinor:13000}})),e=>e.code==='REPLAY_CONFLICT');
+ await pool.query("INSERT INTO project_members VALUES($1,$2,'owner'),($1,$3,'editor')",[projectId,outsider,editor]);
+ await assert.rejects(projectCostSummary(pool,projectId,outsider),e=>e.status===404);
+ await assert.rejects(projectFinancials(pool,{projectId,userId:owner,command:{}}),e=>e.code==='LEGACY_DISABLED');
+ const review=body=>reviewProjectFinance(pool,{projectId,userId:owner,body:{currency:'XCD',evidence:'QA evidence record',...body}});
+ await assert.rejects(reviewProjectFinance(pool,{projectId,userId:editor,body:{action:'budget',currency:'XCD',amountMinor:12000,expectedRevision:0,evidence:'QA'}}),e=>e.status===403);
+ for(const e of await outbox.pending(20))await outbox.ack(e.account_ref,e.event_id);
+ await review({action:'budget',amountMinor:12000,expectedRevision:0});
+ assert.equal((await outbox.pending(20))[0].organization_ref,org);
+
+ await assert.rejects(review({action:'budget',amountMinor:12500,expectedRevision:0}),e=>e.status===409);
+ // Signed FIFO receipt: quantity 2, layers 1 at 10.25 and 1 at 11.75, total 2200 cents.
+ const material={id:op,tenantId:tenant,eventType:'technician.stock_used',aggregateType:'TechnicianUsage',aggregateId:op,occurredAt:new Date().toISOString(),data:{organizationId:org,approvalId:approval,reservationId:'qa-res-1',jobReference:job,productVariantId:'qa-router',quantity:'2',unitCost:'11',currency:'XCD',costBasis:'recorded-fifo-v1',costLayers:[{layerId:'qa-layer-a',sourceType:'PURCHASE',sourceId:'qa-purchase-a',quantity:'1',unitCost:'10.25'},{layerId:'qa-layer-b',sourceType:'PURCHASE',sourceId:'qa-purchase-b',quantity:'1',unitCost:'11.75'}],totalCostMinor:'2200',serialNumberIds:['qa-serial-1','qa-serial-2'],lotAllocations:[]}};
+ const raw=JSON.stringify(material);
+ const receipt={action:'consume',reservationId:'qa-res-1',quantity:'2',currency:'XCD',costMinor:2200,materialEventRaw:raw,materialSignature:crypto.createHmac('sha256',secret).update(raw).digest('hex')};
+ const body={organizationId:org,jobId:job,projectId,approvalId:approval,operationId:op,receipt};
+ await assert.rejects(recordReservationMaterial(pool,{...body,receipt:{...receipt,materialSignature:'0'.repeat(64)}},env),e=>e.status===403);
+ await assert.rejects(recordReservationMaterial(pool,{...body,receipt:{...receipt,costMinor:2201}},env),e=>e.status===422);
+ const results=await Promise.all(Array.from({length:5},()=>recordReservationMaterial(pool,body,env)));
+ assert.equal(results.filter(x=>!x.duplicate).length,1);
+ assert.equal((await recordMaterialEvent(pool,{raw,organizationId:org,signature:receipt.materialSignature,env})).duplicate,true);
+ for(const [category,amountMinor] of [['labour',3000],['contractors',1000],['expenses',500],['overheads',300]])await review({action:'cost',category,amountMinor,sourceId:'qa-'+category});
+ await review({action:'cost',category:'labour',amountMinor:3000,sourceId:'qa-labour'});
+ await assert.rejects(review({action:'cost',category:'labour',amountMinor:3100,sourceId:'qa-labour'}),e=>e.status===409);
+ let sum=await projectCostSummary(pool,projectId,owner);
+ assert.equal(sum.actualCostMinor,7000);assert.equal(sum.marginMinor,null);assert.equal(sum.costReferences.length,5);
+ // encrypted approved delivery file and plan review
+ const bytes=Buffer.from('synthetic completion report'),row={id:fileId,project_id:projectId,file_name:'delivery.txt',file_type:'text/plain',file_size:bytes.length},enc=encryptVaultFile(row,bytes);
+ await pool.query('INSERT INTO system_files VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[fileId,projectId,row.file_name,row.file_type,row.file_size,enc.file_data,enc.storage_version,enc.file_iv,enc.file_auth_tag]);
+ const data=(await pool.query('SELECT data FROM projects WHERE id=$1',[projectId])).rows[0].data;
+ data.tasks.forEach(t=>t.completed=true);data.files=[{id:fileId,systemFileId:fileId}];
+ await pool.query('UPDATE projects SET data=$1 WHERE id=$2',[data,projectId]);
+ await assert.rejects(markTiquetReviewReady(pool,{projectId,userId:outsider,approvedFileIds:[fileId]}),e=>e.status===403);
+ await markTiquetReviewReady(pool,{projectId,userId:owner,approvedFileIds:[fileId]});
+ assert.deepEqual((await getApprovedPlanningFile(pool,{projectId,organizationId:org,jobId:job,fileId})).data,bytes);
+ const scope={organizationId:org,jobId:job,projectId};
+ await assert.rejects(closeTiquetServiceProject(pool,scope),e=>e.code==='SETTLEMENT_REQUIRED');
+ const ts=new Date().toISOString(),base={...scope,approvalId:approval,currency:'XCD',agreedValueMinor:20000,paidMinor:4000,depositPolicy:'twenty_percent',depositMinor:4000,acceptedAt:null,invoiceIssuedAt:null};
+ await recordCommercialStage(pool,{...base,stage:'Approved',revision:1});
+ await recordCommercialStage(pool,{...base,stage:'In Progress',revision:2});
+ await recordCommercialStage(pool,{...base,stage:'Awaiting Acceptance',revision:3});
+ await assert.rejects(recordCommercialStage(pool,{...base,stage:'Paid',revision:4}),e=>e.status===422);
+ await recordCommercialStage(pool,{...base,stage:'Invoiced',revision:4,acceptedAt:ts,invoiceIssuedAt:ts});
+ await recordCommercialStage(pool,{...base,stage:'Paid',revision:5,paidMinor:20000,acceptedAt:ts,invoiceIssuedAt:ts});
+ await assert.rejects(closeTiquetServiceProject(pool,scope),e=>e.code==='COST_COVERAGE_REQUIRED');
+ sum=await projectCostSummary(pool,projectId,owner);
+ for(const e of await outbox.pending(20))await outbox.ack(e.account_ref,e.event_id);
+ for(const category of COST_CATEGORIES)await review({action:'coverage',category,expectedDigest:sum.coverageDigests[category]});
+ assert.equal((await outbox.pending(20))[0].organization_ref,org);
+
+ // Late expense must invalidate the reviewed coverage, not silently inflate verified profit.
+ await review({action:'cost',category:'expenses',amountMinor:100,sourceId:'qa-late-expense'});
+ assert.equal((await projectCostSummary(pool,projectId,owner)).marginMinor,null);
+ await assert.rejects(closeTiquetServiceProject(pool,scope),e=>e.code==='COST_COVERAGE_REQUIRED');
+ sum=await projectCostSummary(pool,projectId,owner);
+ await review({action:'coverage',category:'expenses',expectedDigest:sum.coverageDigests.expenses});
+ sum=await projectCostSummary(pool,projectId,owner);
+ assert.equal(sum.actualCostMinor,7100);assert.equal(sum.marginMinor,12900);assert.equal(sum.marginPercent,64.5);
+ for(const e of await outbox.pending(20))await outbox.ack(e.account_ref,e.event_id);
+ assert.equal((await closeTiquetServiceProject(pool,scope)).state,'closed');
+ assert.equal((await outbox.pending(20))[0].organization_ref,org);
+
+ assert.equal((await closeTiquetServiceProject(pool,scope)).duplicate,true);
+ await assert.rejects(review({action:'cost',category:'labour',amountMinor:100,sourceId:'qa-after-close'}),e=>e.status===409);
+ assert.equal((await recordReservationMaterial(pool,body,env)).duplicate,true);
+ const final=await projectCostSummary(pool,projectId,owner);assert.equal(final.commercialStage,'Closed');assert.equal(final.canReview,false);
+ const portfolio=await commercialPortfolio(pool,org,owner);
+ assert.equal(portfolio.commercialPortfolioStatus,'complete');
+ assert.equal(portfolio.commercialProjectCount,1);
+ assert.equal(portfolio.commercialVerifiedProjectCount,1);
+ assert.equal(portfolio.commercialVerifiedRevenueXcdMinor,20000);
+ assert.equal(portfolio.commercialVerifiedCostXcdMinor,7100);
+ assert.equal(portfolio.commercialVerifiedMarginXcdMinor,12900);
+ assert.equal(portfolio.commercialVerifiedMarginUsdMinor,null);
+ await assert.rejects(commercialPortfolio(pool,org,outsider),e=>e.status===403);
+ await assert.rejects(commercialPortfolio(pool,org,editor),e=>e.status===403);
+ // A late/unapproved linked record must be counted, never silently omitted
+ // or added to the verified subtotal.
+ const unfinished=crypto.randomUUID();
+ await pool.query("INSERT INTO projects(id,owner_id,name,project_type,data) SELECT $1,owner_id,name,project_type,data FROM projects WHERE id=$2",[unfinished,projectId]);
+ await pool.query("INSERT INTO tiquet_planning_links(project_id,organization_id,tiquet_job_id,event_id,fingerprint,finance_owner_id,state) SELECT $1,organization_id,$2,$3,fingerprint,finance_owner_id,'in-planning' FROM tiquet_planning_links WHERE project_id=$4",[unfinished,'qa-unfinished-job','qa-unfinished-approval',projectId]);
+ const partial=await commercialPortfolio(pool,org,owner);
+ assert.equal(partial.commercialPortfolioStatus,'partial');
+ assert.equal(partial.commercialProjectCount,2);
+ assert.equal(partial.commercialReconciliationRequiredCount,1);
+ assert.equal(partial.commercialVerifiedMarginXcdMinor,12900);
+ console.log('COMMERCIAL_PORTFOLIO_PASS: tenant owner only, verified currency-separated subtotal, incomplete records disclosed');
+
+ console.log('AUTHORITATIVE_COMMERCIAL_POSTGRES_PASS: one approved project, tenant and role denial, legacy writer disabled, signed FIFO deduplication across both paths, five cost categories, encrypted approved file, stage gates, late-cost invalidation, verified profit, idempotent closure');
+}finally{await pool.end()}

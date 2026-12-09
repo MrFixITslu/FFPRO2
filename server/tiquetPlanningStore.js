@@ -1,5 +1,8 @@
+import {queueLinkedProjectProgress} from "./projectProgressEvent.js";
 import { PlanningContractError, buildTiquetServiceProject } from './tiquetPlanningContract.js';
 import {ensurePlanningFileGrantsSchema} from './tiquetPlanningSharedFiles.js';
+import {initProjectCosts} from './tiquetProjectCosts.js';
+import {initCommercialStage} from './tiquetCommercialStage.js';
 
 export async function initTiquetPlanningSchema(pool) {
   if (!pool) throw new PlanningContractError('DATABASE_REQUIRED','PostgreSQL required.',503);
@@ -27,6 +30,8 @@ export async function initTiquetPlanningSchema(pool) {
     ');'
   );
   await ensurePlanningFileGrantsSchema(pool);
+  await initProjectCosts(pool);
+  await initCommercialStage(pool);
 }
 
 export async function createApprovedPlanningProject(pool, event) {
@@ -56,7 +61,7 @@ export async function createApprovedPlanningProject(pool, event) {
       'Finance workspace not provisioned for this organisation.',404);
     const plan=buildTiquetServiceProject(event);
     const project=(await client.query(
-      'INSERT INTO projects(owner_id,name,project_type,data) VALUES($1,$2,$3,$4::jsonb) RETURNING id',
+      'INSERT INTO projects(owner_id,name,project_type,data) VALUES($1,$2,$3,$4::jsonb) RETURNING id,owner_id,version,data,updated_at',
       [owner.id,plan.name,plan.projectType,JSON.stringify(plan.data)])).rows[0];
     await client.query(
       "INSERT INTO project_members(project_id,user_id,role) VALUES($1,$2,'owner')",
@@ -66,6 +71,16 @@ export async function createApprovedPlanningProject(pool, event) {
       '(organization_id,tiquet_job_id,event_id,fingerprint,project_id,finance_owner_id,state)'+
       " VALUES($1,$2,$3,$4,$5,$6,'in-planning')",
       [event.organizationId,event.jobId,event.eventId,event.fingerprint,project.id,owner.id]);
+    // Durable, non-customer-identifying event for the existing signed Hub bridge.
+    // Delivery remains subject to existing service configuration and tenant checks.
+    const at=new Date().toISOString();
+    await client.query(
+      `INSERT INTO platform_event_outbox
+        (id,user_id,event_type,occurred_at,payload_json,status,attempts,next_attempt_at,created_at,hub_organization_id)
+       VALUES ($1,$2,$3,$4,$5::jsonb,'pending',0,$4,$4,$6) ON CONFLICT(id) DO NOTHING`,
+      ['project.approved:'+project.id,owner.id,'project.approved',at,
+       JSON.stringify({projectId:project.id,jobId:event.jobId,ticketNumber:event.ticketNumber,approvalId:event.eventId}),event.organizationId]);
+    await queueLinkedProjectProgress(client,project);
     await client.query('COMMIT');
     return {projectId:project.id,state:'in-planning',duplicate:false};
   } catch(e) {

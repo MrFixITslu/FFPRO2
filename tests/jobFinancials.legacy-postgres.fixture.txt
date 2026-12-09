@@ -1,0 +1,47 @@
+import express from '/app/node_modules/express/index.js';
+import crypto from 'node:crypto';
+import {createMaterialReceiver} from '../server/posMaterialCosts.js';
+import assert from 'node:assert/strict';
+import pg from '/app/node_modules/pg/lib/index.js';
+import {projectFinancials} from '/work/server/jobFinancials.js';
+const admin=new pg.Pool({connectionString:process.env.QA_DATABASE_URL});
+const schema='v79_phase123_financial_qa';
+await admin.query('CREATE SCHEMA '+schema);
+const pool=new pg.Pool({connectionString:process.env.QA_DATABASE_URL,options:'-c search_path='+schema});
+const owner='11111111-1111-4111-8111-111111111111',project='22222222-2222-4222-8222-222222222222';
+try{
+ await pool.query('CREATE TABLE projects(id uuid PRIMARY KEY,project_type text,data jsonb,version integer default 1,updated_at timestamptz default now());CREATE TABLE project_members(project_id uuid,user_id uuid,role text);CREATE TABLE tiquet_planning_links(project_id uuid,organization_id text,tiquet_job_id text,state text)');
+ await pool.query('INSERT INTO projects(id,project_type,data) VALUES($1,$2,$3)',[project,'service',JSON.stringify({tiquet:{organizationId:'org-12345678',jobId:'job1'}})]);
+ await pool.query('INSERT INTO project_members VALUES($1,$2,$3)',[project,owner,'owner']);
+ await pool.query('INSERT INTO tiquet_planning_links VALUES($1,$2,$3,$4)',[project,'org-12345678','job1','in-planning']);
+ const base={projectId:project,userId:owner};
+ const command={eventId:'33333333-3333-4333-8333-333333333333',type:'budget',currency:'XCD',budgetMinor:10000,agreedValueMinor:20000,depositMinor:4000};
+ const concurrent=await Promise.all(Array.from({length:5},()=>projectFinancials(pool,{...base,command})));
+ assert.equal(concurrent.filter(x=>!x.duplicate).length,1);
+ assert.equal((await pool.query('SELECT version FROM projects')).rows[0].version,2);
+ await assert.rejects(projectFinancials(pool,{...base,command:{...command,budgetMinor:1}}),{code:'REPLAY_CONFLICT'});
+ await Promise.all(Array.from({length:10},(_,i)=>projectFinancials(pool,{...base,command:{type:'cost',currency:'XCD',category:'labour',eventId:'44444444-4444-4444-8444-'+String(i).padStart(12,'0'),amountMinor:100,reference:'shift-'+i,description:'Approved labour'}})));
+ const saved=await projectFinancials(pool,base);
+ assert.equal(saved.summary.actualCostMinor,1000);assert.equal(saved.ledger.entries.length,10);
+ const secret='qa-material-secret-'.repeat(3),app=express();
+ app.post('/receipt',express.raw({type:'application/json',limit:'32kb'}),createMaterialReceiver({pool,env:{POS_JOB_COST_TENANT_CREDENTIALS_JSON:JSON.stringify({'pos-tenant':{organizationId:'org-12345678',secret}})}}));
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ try{
+  const url='http://127.0.0.1:'+server.address().port+'/receipt';
+  const event={id:'outbox-12345',tenantId:'pos-tenant',eventType:'technician.stock_used',aggregateType:'TechnicianUsage',aggregateId:'usage-12345',occurredAt:'2026-11-25T10:00:00Z',data:{jobReference:'job1',productVariantId:'variant-12345',quantity:'2',unitCost:'10.125',costBasis:'recorded-fifo-v1',costLayers:[{layerId:'layer-1',sourceId:'receipt-1',sourceType:'GOODS_RECEIPT',quantity:'2',unitCost:'10.125'}],totalCostMinor:'2025',currency:'XCD',serialNumberIds:['serial-1','serial-2'],lotAllocations:[]}};
+  async function send(value,valid=true){const body=JSON.stringify(value);const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-v79-event-id':value.id,'x-v79-signature':valid?crypto.createHmac('sha256',secret).update(body).digest('hex'):'0'.repeat(64)},body,signal:AbortSignal.timeout(10000)});await response.arrayBuffer();return response}
+  assert.equal((await send(event,false)).status,401);
+  assert.equal((await send({...event,tenantId:'unauthorised'})).status,401);
+  const delivered=await Promise.all(Array.from({length:5},()=>send(event)));
+  assert.equal(delivered.filter(x=>x.status===201).length,1);assert.equal(delivered.filter(x=>x.status===200).length,4);
+  const finance=await projectFinancials(pool,base);assert.equal(finance.summary.actualCostMinor,3025);assert.equal(finance.ledger.materialReceipts.length,1);
+  assert.equal(finance.ledger.materialReceipts[0].data.serialNumberIds.length,2);
+  assert.equal((await send({...event,data:{...event.data,serialNumberIds:['serial-3','serial-4']}})).status,409);
+  console.log('MATERIAL_HTTP_POSTGRES_PASS: HMAC denial, tenant denial, 5 concurrent signed receipts, exact cost and serial provenance, changed replay denied');
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r))}
+ await pool.query("UPDATE project_members SET role='editor'");
+ await assert.rejects(projectFinancials(pool,{...base,command}),{code:'FORBIDDEN'});
+ await pool.query("UPDATE project_members SET role='owner';UPDATE tiquet_planning_links SET state='closed'");
+ await assert.rejects(projectFinancials(pool,{...base,command}),{code:'CLOSED'});
+ console.log('POSTGRES_INTEGRATION_PASS: concurrent replay, 10 parallel writes, exact costs, rollback, role denial, closed-project denial');
+}finally{await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end()}

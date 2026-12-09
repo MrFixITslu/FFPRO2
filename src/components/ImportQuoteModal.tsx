@@ -256,12 +256,13 @@ export const ImportQuoteModal: React.FC<ImportQuoteModalProps> = ({
 
       // 2. Save original uploaded file or text to Project Documents
       if (file) {
-        const sysFile = await uploadFileToSystemDatabase(file, selectedEvent.id, meaningfulFileName);
+        const sysFile = await uploadFileToSystemDatabase(file, selectedEvent.sharedProjectId || selectedEvent.id, meaningfulFileName, undefined, 'materials-expenses');
         uploadedFileRecord = {
           id: sysFile.id,
           name: sysFile.fileName,
           type: sysFile.fileType || 'application/pdf',
           size: sysFile.fileSize,
+          category: sysFile.category,
           timestamp: new Date().toISOString(),
           storageRef: `db/${sysFile.id}`,
           storageType: 'database',
@@ -274,12 +275,13 @@ export const ImportQuoteModal: React.FC<ImportQuoteModalProps> = ({
       } else {
         // Create a text blob document for pasted quote
         const textBlob = new Blob([pastedText], { type: 'text/plain;charset=utf-8' });
-        const sysFile = await uploadFileToSystemDatabase(textBlob, selectedEvent.id, `${supplierClean} - Quote ${quoteRefClean}.txt`);
+        const sysFile = await uploadFileToSystemDatabase(textBlob, selectedEvent.sharedProjectId || selectedEvent.id, `${supplierClean} - Quote ${quoteRefClean}.txt`, undefined, 'materials-expenses');
         uploadedFileRecord = {
           id: sysFile.id,
           name: sysFile.fileName,
           type: 'text/plain',
           size: sysFile.fileSize,
+          category: sysFile.category,
           timestamp: new Date().toISOString(),
           storageRef: `db/${sysFile.id}`,
           storageType: 'database',

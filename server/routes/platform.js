@@ -1,7 +1,9 @@
 import { Router } from "../http.js";
 import crypto from "node:crypto";
-import { pool } from "../db.js";
+import { pool,realPool } from "../db.js";
+import {listPlanningSharedFiles,getApprovedPlanningFile} from "../tiquetPlanningSharedFiles.js";
 import { decryptForUser } from "../crypto.js";
+import {commercialPortfolio} from '../commercialPortfolio.js';
 import { provisionHubFinanceOwner } from "../hubAccess.js";
 
 const router = Router();
@@ -118,7 +120,7 @@ router.get("/summary/:userId", async (req, res) => {
 
   try {
     const userResult = await pool.query(
-      "SELECT id, email, username, display_name, avatar_url, hub_organization_id " +
+      "SELECT id, email, username, display_name, avatar_url, hub_organization_id, hub_finance_owner " +
       "FROM users " +
       "WHERE (hub_organization_id = $1 AND hub_finance_owner = TRUE) OR id::text = $1 " +
       "ORDER BY CASE WHEN hub_organization_id = $1 AND hub_finance_owner = TRUE THEN 0 ELSE 1 END " +
@@ -159,6 +161,12 @@ router.get("/summary/:userId", async (req, res) => {
     const yearIncome = sumTransactions(transactions, item => isYear(item) && item.type === "income");
     const yearExpenses = sumTransactions(transactions, item => isYear(item) && item.type === "expense");
 
+    // Existing cash-flow metrics remain separate from verified project
+    // receipts. Do not combine currencies, partial projects or personal funds.
+    let commercial={};
+    if(user.hub_finance_owner===true&&user.hub_organization_id===subject){
+      try{commercial=await commercialPortfolio(pool,subject,user.id)}catch{commercial={commercialPortfolioStatus:'unavailable'}}
+    }
     res.json({
       product: "ffpro",
       subjectId: user.id,
@@ -167,6 +175,7 @@ router.get("/summary/:userId", async (req, res) => {
         displayName: user.display_name || user.username || user.email,
       },
       metrics: {
+        ...commercial,
         transactionCount: transactions.length,
         currentMonthIncome: monthIncome,
         currentMonthExpenses: monthExpenses,
@@ -240,4 +249,22 @@ router.get("/admin/accounts", async (_req, res) => {
   }
 });
 
+// The full scope is covered by the existing signed pathname, not unsigned headers.
+const portalFileScope=req=>({organizationId:req.params.organizationId,projectId:req.params.projectId,jobId:req.params.jobId});
+const fileHeaders=res=>{res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");};
+router.get("/portal-files/:organizationId/:projectId/:jobId",async(req,res)=>{
+ fileHeaders(res);
+ if(!realPool)return res.sendStatus(503);
+ try{return res.json({files:await listPlanningSharedFiles(realPool,portalFileScope(req),{includeDigest:true})});}
+ catch(e){return res.sendStatus([400,403,404,409].includes(e?.status)?404:503);}
+});
+router.get("/portal-files/:organizationId/:projectId/:jobId/:fileId",async(req,res)=>{
+ fileHeaders(res);
+ if(!realPool)return res.sendStatus(503);
+ try{
+  const file=await getApprovedPlanningFile(realPool,{...portalFileScope(req),fileId:req.params.fileId});
+  res.setHeader("Content-Type","application/octet-stream");res.setHeader("Content-Disposition",'attachment; filename="approved-file.bin"');res.setHeader("Content-Length",String(file.data.length));
+  return res.end(file.data);
+ }catch(e){return res.sendStatus([400,403,404,409].includes(e?.status)?404:503);}
+});
 export default router;

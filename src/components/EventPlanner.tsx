@@ -430,13 +430,15 @@ const EventPlanner: React.FC<Props> = ({
               name: sf.fileName,
               type: sf.fileType,
               size: sf.fileSize,
+              category: sf.category,
+              previousFileId: sf.previousFileId,
               timestamp: sf.createdAt,
               storageRef: `db/${sf.id}`,
               storageType: 'database',
               systemFileId: sf.id,
               downloadUrl: sf.downloadUrl,
               viewUrl: sf.viewUrl,
-              version: 1,
+              version: sf.version || 1,
               lastModifiedBy: currentUser
             });
           }
@@ -1010,85 +1012,74 @@ const EventPlanner: React.FC<Props> = ({
     e.target.value = '';
   };
 
+  const vaultCategories = [
+    ['unclassified', 'Unclassified'],
+    ['proposals-contracts', '01 — Proposals & Contracts'],
+    ['planning-design', '02 — Planning & Design'],
+    ['technical-documentation', '03 — Technical Documentation'],
+    ['materials-expenses', '04 — Materials & Expenses'],
+    ['delivery-acceptance', '05 — Delivery & Acceptance'],
+    ['invoices-payments', '06 — Invoices & Payments']
+  ] as const;
+  const [vaultCategory,setVaultCategory] = useState('unclassified');
+  const [vaultFilter,setVaultFilter] = useState('all');
+  const [showVaultHistory,setShowVaultHistory] = useState(false);
+  const vaultFiles=selectedEvent?.files || [];
+  const supersededVaultIds=new Set(vaultFiles.map(f=>f.previousFileId).filter(Boolean));
+  const displayedVaultFiles=vaultFiles.filter(f=>(vaultFilter==='all'||(f.category||'unclassified')===vaultFilter) &&
+    (showVaultHistory||!supersededVaultIds.has(f.systemFileId||f.id)));
+
+
   const processUploadedFiles = async (files: File[]) => {
     if (!selectedEvent || files.length === 0) return;
     setUploadingFiles(true);
 
     try {
       const newProjectFiles: ProjectFile[] = [];
+      const failures: string[] = [];
+      const businessProject = !!selectedEvent.isShared;
+      const projectId = selectedEvent.sharedProjectId || selectedEvent.id;
 
       for (const file of files) {
-        let systemFileId: string | undefined;
-        let downloadUrl: string | undefined;
-        let viewUrl: string | undefined;
-        let storageType: 'database' | 'indexeddb' | 'filesystem' = 'database';
-        let fileId = generateId();
-
         try {
-          // Primary: Save file directly to System Database (PostgreSQL / backend files store)
-          const savedSysFile = await uploadFileToSystemDatabase(file, selectedEvent.id);
-          if (savedSysFile && savedSysFile.id) {
-            systemFileId = savedSysFile.id;
-            fileId = savedSysFile.id;
-            downloadUrl = savedSysFile.downloadUrl;
-            viewUrl = savedSysFile.viewUrl;
-            storageType = 'database';
+          const saved = await uploadFileToSystemDatabase(file, projectId, undefined, undefined, vaultCategory);
+          if (!saved?.id || saved.projectId !== projectId) throw new Error('Server did not confirm project storage.');
+          let storageRef = `db/${saved.id}`;
+          let storageType: 'database' | 'filesystem' = 'database';
+          // Business documents remain server-owned; never mirror to an unencrypted browser store.
+          if (!businessProject) {
+            try { await saveFileBlob(saved.id, file); } catch { /* optional personal cache */ }
+            if (directoryHandle) {
+              try {
+                storageRef = await saveFileToHardDrive(directoryHandle, selectedEvent.name, file.name, file);
+                storageType = 'filesystem';
+              } catch { /* database remains authoritative */ }
+            }
           }
-        } catch (dbErr: any) {
-          console.warn('System database upload fallback:', dbErr);
-          storageType = 'indexeddb';
+          newProjectFiles.push({
+            id: saved.id, name: saved.fileName, type: saved.fileType, size: saved.fileSize, category: saved.category, previousFileId: saved.previousFileId,
+            timestamp: saved.createdAt, storageRef, storageType,
+            systemFileId: saved.id, downloadUrl: saved.downloadUrl, viewUrl: saved.viewUrl,
+            version: 1, lastModifiedBy: currentUser
+          });
+        } catch (err: any) {
+          failures.push(`${file.name}: ${err?.message || 'Server upload failed'}`);
         }
-
-        // Persist in IndexedDB as client cache/offline support (safely non-blocking)
-        try {
-          await saveFileBlob(fileId, file);
-        } catch (idbErr) {
-          console.warn('Local blob caching skipped:', idbErr);
-        }
-
-        let storageRef = systemFileId ? `db/${systemFileId}` : `internal/${fileId}`;
-
-        // Optional hardware mirror if user connected an SSD vault directory
-        if (directoryHandle) {
-          try {
-            storageRef = await saveFileToHardDrive(directoryHandle, selectedEvent.name, file.name, file);
-            storageType = 'filesystem';
-          } catch (mirrorErr) {
-            console.warn(`[Vault] Hardware mirror failed for ${file.name}, preserved in system database.`);
-          }
-        }
-
-        const newFile: ProjectFile = {
-          id: fileId,
-          name: file.name,
-          type: file.type || 'application/octet-stream',
-          size: file.size,
-          timestamp: new Date().toISOString(),
-          storageRef,
-          storageType,
-          systemFileId,
-          downloadUrl,
-          viewUrl,
-          version: 1,
-          lastModifiedBy: currentUser
-        };
-
-        newProjectFiles.push(newFile);
       }
 
-      const updatedEvent: BudgetEvent = {
-        ...selectedEvent,
-        files: [...(selectedEvent.files || []), ...newProjectFiles],
-        lastUpdated: new Date().toISOString()
-      };
-
-      updateEvent(updatedEvent);
-      const names = files.map(f => `"${f.name}"`).join(', ');
-      addActionLog(updatedEvent, `Uploaded & saved ${files.length} document(s) in system database: ${names}`, 'file');
+      if (newProjectFiles.length) {
+        const updatedEvent: BudgetEvent = {
+          ...selectedEvent,
+          files: [...(selectedEvent.files || []), ...newProjectFiles],
+          lastUpdated: new Date().toISOString()
+        };
+        updateEvent(updatedEvent);
+        addActionLog(updatedEvent, `Server confirmed ${newProjectFiles.length} document(s): ${newProjectFiles.map(f => f.name).join(', ')}`, 'file');
+      }
       showToast({
-        type: 'success',
-        title: 'Upload Complete',
-        message: `Saved ${files.length} file(s) in system database.`
+        type: failures.length ? (newProjectFiles.length ? 'warning' : 'error') : 'success',
+        title: failures.length ? 'Upload incomplete' : 'Upload Complete',
+        message: `${newProjectFiles.length} of ${files.length} files confirmed in the server vault.${failures.length ? ' ' + failures.join('; ') : ''}`
       });
     } catch (err: any) {
       console.error('File upload error:', err);
@@ -1178,7 +1169,7 @@ const EventPlanner: React.FC<Props> = ({
     // Find matching existing file: by currentDoc.id OR by matching filename (case-insensitive)
     const existingFile = currentDoc?.id
       ? updatedFiles.find(f => f.id === currentDoc.id)
-      : updatedFiles.find(f => {
+      : [...updatedFiles].reverse().find(f => {
           const fn = (f.name || '').toLowerCase();
           const target = fileName.toLowerCase();
           const targetBase = cleanTitle.toLowerCase();
@@ -1188,79 +1179,44 @@ const EventPlanner: React.FC<Props> = ({
     const docId = existingFile ? existingFile.id : (currentDoc?.id || generateId());
 
     try {
-      await saveInternalDoc(docId, content);
+      const businessProject = !!selectedEvent.isShared;
+      const projectId = selectedEvent.sharedProjectId || selectedEvent.id;
+      const mimeType = extension === '.fdoc' ? 'application/fire-doc' : 'application/fire-cell';
+      // Each server save creates an immutable version. Never claim a local-only save succeeded.
+      const docBlob = new Blob([content], { type: mimeType });
+      const savedSysDoc = await uploadFileToSystemDatabase(docBlob, projectId, fileName, businessProject ? existingFile?.systemFileId : undefined, existingFile?.category || vaultCategory);
+      if (!savedSysDoc?.id || savedSysDoc.projectId !== projectId) throw new Error('Server did not confirm project storage.');
+      const systemFileId = savedSysDoc.id;
+      const downloadUrl = savedSysDoc.downloadUrl;
+      const viewUrl = savedSysDoc.viewUrl;
+      let storageRef = `db/${systemFileId}`;
+      let storageType: 'database' | 'filesystem' = 'database';
 
-      let storageRef = existingFile?.storageRef || `internal/${docId}`;
-      let storageType: 'database' | 'indexeddb' | 'filesystem' = existingFile?.storageType || 'database';
-      let systemFileId: string | undefined = existingFile?.systemFileId;
-      let downloadUrl: string | undefined = existingFile?.downloadUrl;
-      let viewUrl: string | undefined = existingFile?.viewUrl;
-
-      // Save document to system database (passing existingFileId so it updates in place)
-      try {
-        const mimeType = extension === '.fdoc' ? 'application/fire-doc' : 'application/fire-cell';
-        const docBlob = new Blob([content], { type: mimeType });
-        const savedSysDoc = await uploadFileToSystemDatabase(
-          docBlob,
-          selectedEvent.id,
-          fileName,
-          existingFile?.systemFileId
-        );
-        if (savedSysDoc && savedSysDoc.id) {
-          systemFileId = savedSysDoc.id;
-          storageType = 'database';
-          storageRef = `db/${savedSysDoc.id}`;
-          downloadUrl = savedSysDoc.downloadUrl;
-          viewUrl = savedSysDoc.viewUrl;
-        }
-      } catch (sysErr) {
-        console.warn('System database document save fallback to local:', sysErr);
-        if (!existingFile) {
-          storageType = 'indexeddb';
+      if (!businessProject) {
+        try { await saveInternalDoc(docId, content); } catch { /* server already saved */ }
+        if (directoryHandle) {
+          try {
+            storageRef = await saveFileToHardDrive(directoryHandle, selectedEvent.name, fileName, docBlob);
+            storageType = 'filesystem';
+          } catch { /* database remains authoritative */ }
         }
       }
 
-      if (directoryHandle) {
-        try {
-          const blob = new Blob([content], { type: 'text/html' });
-          storageRef = await saveFileToHardDrive(directoryHandle, selectedEvent.name, fileName, blob);
-          storageType = 'filesystem';
-        } catch (mirrorErr) {
-          console.warn("Mirroring failed.");
-        }
-      }
-
-      if (existingFile) {
-        updatedFiles = updatedFiles.map(f => f.id === docId ? {
-          ...f,
-          name: fileName,
-          size: content.length,
-          timestamp: new Date().toISOString(),
-          lastModifiedBy: currentUser,
-          version: (f.version || 1) + 1,
-          storageRef,
-          storageType,
-          systemFileId: systemFileId || f.systemFileId,
-          downloadUrl: downloadUrl || f.downloadUrl,
-          viewUrl: viewUrl || f.viewUrl
-        } : f);
-      } else {
-        const newFile: ProjectFile = {
-          id: docId,
-          name: fileName,
-          type: extension === '.fdoc' ? 'application/fire-doc' : 'application/fire-cell',
-          size: content.length,
-          timestamp: new Date().toISOString(),
-          storageRef,
-          storageType,
-          systemFileId,
-          downloadUrl,
-          viewUrl,
-          version: 1,
-          lastModifiedBy: currentUser
-        };
-        updatedFiles.push(newFile);
-      }
+      const savedDocument: ProjectFile = {
+        id: businessProject ? systemFileId : docId,
+        name: savedSysDoc.fileName,
+        type: extension === '.fdoc' ? 'application/fire-doc' : 'application/fire-cell',
+        size: savedSysDoc.fileSize,
+        timestamp: savedSysDoc.createdAt,
+        storageRef, storageType,
+        category: savedSysDoc.category,
+        previousFileId: savedSysDoc.previousFileId,
+        systemFileId, downloadUrl, viewUrl,
+        version: businessProject ? savedSysDoc.version || 1 : (existingFile?.version || 0) + 1,
+        lastModifiedBy: currentUser
+      };
+      if (businessProject || !existingFile) updatedFiles.push(savedDocument);
+      else updatedFiles = updatedFiles.map(f => f.id === docId ? savedDocument : f);
 
       const updatedEvent = { 
         ...selectedEvent, 
@@ -1270,7 +1226,7 @@ const EventPlanner: React.FC<Props> = ({
       
       updateEvent(updatedEvent); 
       addActionLog(updatedEvent, `Vault Commit: "${fileName}"`, 'file');
-      setCurrentDoc({ id: docId, title, content });
+      setCurrentDoc({ id: savedDocument.id, title, content });
       showToast({
         type: 'success',
         title: 'Document Saved',
@@ -1355,11 +1311,10 @@ const EventPlanner: React.FC<Props> = ({
     
     if (isDoc || isSheet) {
       try {
-        let content = await getInternalDoc(file.id);
-        if (!content && (file.systemFileId || file.storageType === 'database')) {
-          content = await getFileContentFromSystemDatabase(file.systemFileId || file.id);
-        }
-        if (!content && directoryHandle && file.storageType === 'filesystem') {
+        let content = (file.systemFileId || file.storageType === 'database')
+          ? await getFileContentFromSystemDatabase(file.systemFileId || file.id)
+          : selectedEvent?.isShared ? null : await getInternalDoc(file.id);
+        if (!content && !selectedEvent?.isShared && !file.systemFileId && directoryHandle && file.storageType === 'filesystem') {
           const blob = await getFileFromHardDrive(directoryHandle, file.storageRef);
           content = await blob.text();
         }
@@ -3322,6 +3277,22 @@ const EventPlanner: React.FC<Props> = ({
                     </div>
                   </div>
 
+                  <div className="flex gap-3 flex-wrap mb-4 items-end">
+                    <label className="text-xs font-medium text-stone-700">Upload to folder
+                      <select className="block mt-1 rounded border border-stone-300 p-2 bg-white" value={vaultCategory} onChange={e=>setVaultCategory(e.target.value)}>
+                        {vaultCategories.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-xs font-medium text-stone-700">View folder
+                      <select className="block mt-1 rounded border border-stone-300 p-2 bg-white" value={vaultFilter} onChange={e=>setVaultFilter(e.target.value)}>
+                        <option value="all">All documents</option>
+                        {vaultCategories.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-medium text-stone-700 pb-2">
+                      <input type="checkbox" checked={showVaultHistory} onChange={e=>setShowVaultHistory(e.target.checked)} /> Show previous versions
+                    </label>
+                  </div>
                   {/* Drag and Drop Zone */}
                   <div 
                     onDragOver={(e) => { e.preventDefault(); setIsDraggingFiles(true); }}
@@ -3353,11 +3324,11 @@ const EventPlanner: React.FC<Props> = ({
                     <p className="text-xs font-semibold text-stone-800">
                       {isDraggingFiles ? 'Drop files to upload instantly' : 'Click to select or drag and drop files from your computer'}
                     </p>
-                    <p className="text-[11px] text-stone-500 mt-0.5">Supports PDF, DOCX, XLSX, Images, CSV, Archives, and all standard project files</p>
+                    <p className="text-[11px] text-stone-500 mt-0.5">Supports PDF, Office documents, images, text and CSV (up to 10 MiB each)</p>
                   </div>
 
                   {/* Documents Grid */}
-                  {(selectedEvent.files || []).length === 0 ? (
+                  {displayedVaultFiles.length === 0 ? (
                     <div className="py-12 text-center text-stone-400">
                       <Folder className="w-12 h-12 mx-auto mb-2 text-stone-300 stroke-1" />
                       <p className="text-xs font-medium text-stone-600">No documents in this project yet</p>
@@ -3365,7 +3336,7 @@ const EventPlanner: React.FC<Props> = ({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {(selectedEvent.files || []).map(file => {
+                      {displayedVaultFiles.map(file => {
                         const isSheet = file.name.endsWith('.fcel') || file.type?.includes('spreadsheet') || file.type?.includes('excel') || file.name.endsWith('.xlsx') || file.name.endsWith('.csv');
                         const isDoc = file.name.endsWith('.fdoc') || file.type?.includes('word') || file.type?.includes('text') || file.name.endsWith('.docx') || file.name.endsWith('.pdf');
                         const isImage = file.type?.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
@@ -3427,7 +3398,7 @@ const EventPlanner: React.FC<Props> = ({
                                 isDatabase ? 'bg-blue-50 text-blue-700 border border-blue-200 font-medium' :
                                 isInternal ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
                               }`}>
-                                {isDatabase ? 'System Database' : isInternal ? 'Encrypted Vault' : 'Mirror Drive'}
+                                {isDatabase ? 'System Database' : isInternal ? 'Local browser storage' : 'Mirror Drive'}
                               </span>
                               <span className="text-[10px] text-indigo-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                                 Open <ArrowRight className="w-2.5 h-2.5" />

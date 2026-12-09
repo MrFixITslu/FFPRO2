@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {encryptVaultFile,readVaultFile} from '../server/vaultFileCrypto.js';
+import {installPgOutbox,poolAdapter} from '../dashboard-events/postgres-dashboard-outbox.mjs';
+const {Pool}=createRequire(import.meta.url)('pg');
+const mode=process.argv[2],port=Number(process.env.V79_QA_PORT),dir=process.env.V79_QA_DIR;
+if(!['seed','verify'].includes(mode)||process.env.V79_QA_DISPOSABLE!=='yes'||!Number.isInteger(port)||port<1024||!dir?.startsWith('/tmp/v79-vault-recovery-'))throw Error('Disposable local QA required');
+const pool=new Pool({host:'127.0.0.1',port,user:'vaultqa',database:mode==='seed'?'vaultqa':'vaultrestoreqa',password:process.env.V79_QA_PASSWORD,connectionTimeoutMillis:5000,statement_timeout:5000});
+const bytes=Buffer.from('Synthetic V79 recovery fixture; not a customer document.');
+const digest=createHash('sha256').update(bytes).digest('hex');
+try{
+ const db=(await pool.query('SELECT current_database() AS db,current_user AS username')).rows[0];
+ assert.deepEqual(db,{db:mode==='seed'?'vaultqa':'vaultrestoreqa',username:'vaultqa'});
+ if(mode==='seed'){
+  const key=randomBytes(32).toString('base64');
+  writeFileSync(dir+'/qa-vault-recovery.key',key,{mode:0o600,flag:'wx'});
+  const owner=randomUUID(),other=randomUUID(),id=randomUUID(),project=randomUUID();
+  await pool.query(`CREATE TABLE users(id uuid PRIMARY KEY,hub_organization_id text,hub_finance_owner boolean);
+   CREATE TABLE user_data(user_id uuid PRIMARY KEY,version int,updated_at timestamptz);
+   CREATE TABLE tiquet_project_cost_receipts(id uuid PRIMARY KEY,organization_id text,job_id text,amount_minor bigint);
+   CREATE TABLE tiquet_project_commercial_stage(project_id uuid PRIMARY KEY,organization_id text,job_id text,payload jsonb);
+   CREATE TABLE system_files(id uuid PRIMARY KEY,project_id text,file_name text,file_type text,file_size bigint,file_data bytea,storage_version smallint,file_iv bytea,file_auth_tag bytea);
+   CREATE TABLE tiquet_planning_shared_files(file_id uuid REFERENCES system_files(id),approved_sha256 text,approved_size bigint);`);
+  await pool.query('INSERT INTO users VALUES($1,$3,true),($2,$4,false)',[owner,other,'qa-org-a','qa-org-b']);
+  const outbox=await installPgOutbox('ffpro',poolAdapter(pool));
+  const row={id,project_id:project,file_name:'synthetic.txt',file_type:'text/plain',file_size:bytes.length};
+  const enc=encryptVaultFile(row,bytes,{VAULT_FILE_ENCRYPTION_KEY:key});
+  await pool.query('INSERT INTO system_files VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[id,project,row.file_name,row.file_type,row.file_size,enc.file_data,enc.storage_version,enc.file_iv,enc.file_auth_tag]);
+  await pool.query('INSERT INTO tiquet_planning_shared_files VALUES($1,$2,$3)',[id,digest,bytes.length]);
+  await pool.query('INSERT INTO tiquet_project_cost_receipts VALUES($1,$2,$3,$4)',[randomUUID(),'qa-org-a','qa-job',100]);
+  const event=(await outbox.pending(20))[0];
+  assert.equal(event.organization_ref,'qa-org-a');
+  await pool.query('INSERT INTO tiquet_project_commercial_stage VALUES($1,$2,$3,$4)',[project,'qa-org-a','qa-job',{stage:'Approved'}]);
+  await outbox.ack(event.account_ref,event.event_id);
+  assert.equal((await outbox.pending(20)).length,1);
+  const second=(await outbox.pending(20))[0];
+  await outbox.ack(second.account_ref,second.event_id);
+  await pool.query("UPDATE tiquet_project_commercial_stage SET payload=jsonb_build_object('stage','Paid') WHERE project_id=$1",[project]);
+  assert.equal((await outbox.pending(20)).length,1);
+  const third=(await outbox.pending(20))[0];
+  await outbox.ack(third.account_ref,third.event_id);
+  await assert.rejects(poolAdapter(pool).transaction(async t=>{await t.exec("UPDATE tiquet_project_commercial_stage SET payload=jsonb_build_object('stage','Closed')");throw Error('QA rollback')}));
+  assert.equal((await outbox.pending(20)).length,0);
+  await pool.query('INSERT INTO tiquet_project_cost_receipts VALUES($1,$2,$3,$4)',[randomUUID(),'qa-org-b','qa-other-job',200]);
+  assert.equal((await outbox.pending(20)).length,0);
+  console.log('FFPRO_COMMERCIAL_OUTBOX_PASS: tenant scope, committed changes, revision-safe acknowledgement and rollback');
+ }else{
+  const key=readFileSync(dir+'/qa-vault-recovery.key','utf8');
+  const row=(await pool.query('SELECT * FROM system_files')).rows[0];
+  assert.equal(row.storage_version,1);
+  assert.notDeepEqual(row.file_data,bytes);
+  assert.deepEqual(readVaultFile(row,{VAULT_FILE_ENCRYPTION_KEY:key}),bytes);
+  assert.throws(()=>readVaultFile(row,{}),/integrity or key/);
+  assert.throws(()=>readVaultFile(row,{VAULT_FILE_ENCRYPTION_KEY:randomBytes(32).toString('base64')}),/integrity or key/);
+  const grant=(await pool.query('SELECT approved_sha256,approved_size FROM tiquet_planning_shared_files')).rows[0];
+  assert.equal(grant.approved_sha256,digest);
+  assert.equal(Number(grant.approved_size),bytes.length);
+  const mutated=Buffer.from(row.file_data);mutated[0]^=1;
+  assert.throws(()=>readVaultFile({...row,file_data:mutated},{VAULT_FILE_ENCRYPTION_KEY:key}),/integrity or key/);
+  console.log('VAULT_KEY_RECOVERY_PASS: restored PostgreSQL ciphertext decrypts with recovered QA key; approval hash preserved; missing, wrong and tampered data denied');
+ }
+}finally{await pool.end()}

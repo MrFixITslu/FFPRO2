@@ -8,6 +8,7 @@ class RealtimeHub extends EventEmitter {
     // Map of userId -> Set of client connection objects { res, req, userId, projectIds: Set<string> }
     this.clients = new Map();
     this.heartbeatInterval = null;
+    this.verifyBoundSession = null;
   }
 
   close() {
@@ -27,11 +28,12 @@ class RealtimeHub extends EventEmitter {
               try {
                 const user=await getUser(client.userId);
                 if(!user || (user.session_version || 0)!==client.req.session.passport.user.version){client.res.end();return;}
+                if(this.verifyBoundSession && !await this.verifyBoundSession(client.req.session)){client.res.end();return;}
                 client.res.write(':keepalive\n\n');
               }catch {client.res.end();}
             });
           } catch (err) {
-            // Socket closed or failed, will be cleaned up on close event
+            client.res.end();
           }
         });
       });

@@ -1,6 +1,7 @@
 import { hubManagedSessionExpired } from "./hubManagedSessionPolicy.js";
 
-export function createHubSessionEnforcement({ checkHubSubscription = null }) {
+export function createHubSessionEnforcement({ checkHubSubscription = null, verifyBoundSession = null }) {
+  if (verifyBoundSession && !checkHubSubscription) throw Error("Hub session binding requires entitlement verification");
   return async function enforceHubSession(req, res, next) {
     // Health, liveness and explicit logout must remain callable even when
     // a browser carries an expired Hub session cookie.
@@ -36,6 +37,11 @@ export function createHubSessionEnforcement({ checkHubSubscription = null }) {
     const protectedPath = req.path.startsWith("/api/") &&
       !["/api/health","/api/live","/api/auth/logout"].includes(req.path) &&
       !req.path.startsWith("/api/platform/");
+    if (verifyBoundSession && protectedPath) {
+      let active=false;
+      try {active=await verifyBoundSession(current)===true;}catch{}
+      if (!active) return res.status(401).json({error:"Your V79 Hub session has expired or is unavailable.",code:"HUB_SESSION_EXPIRED"});
+    }
     if (checkHubSubscription && protectedPath) {
       let allowed = false;
       try {

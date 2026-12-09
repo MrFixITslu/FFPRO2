@@ -1,0 +1,691 @@
+/* V79 flat design v1 — staging review; presentation only. */
+@media screen {
+html[data-v79-design]{
+ --ds-canvas:#f3f6f8;--ds-surface:#ffffff;--ds-soft:#eaf0f3;--ds-text:#071d32;--ds-muted:#485e70;--ds-line:#cbd5dc;--ds-control:#697d8b;--ds-action:#0055a5;--ds-on-action:#fff;--ds-teal:#006b70;--ds-good-bg:#e2f4f2;--ds-warn:#7d3c13;--ds-warn-bg:#fff0e4;--ds-danger:#a32336;--ds-danger-bg:#fcebf0;--ds-rail:#071d32;--ds-rail-text:#eef6fc;--ds-rail-muted:#b5c8d9;
+ color-scheme:light;
+}
+html[data-v79-design][data-v79-appearance=dark]{
+ --ds-canvas:#0b1723;--ds-surface:#122536;--ds-soft:#1b3346;--ds-text:#eff6fc;--ds-muted:#bdcddd;--ds-line:#3b566a;--ds-control:#879eaf;--ds-action:#9bceff;--ds-on-action:#071d32;--ds-teal:#8fe0d8;--ds-good-bg:#163d40;--ds-warn:#ffd0a5;--ds-warn-bg:#45301f;--ds-danger:#ffb5c4;--ds-danger-bg:#482932;
+ color-scheme:dark;
+}
+html[data-v79-design],html[data-v79-design] body{background-color:var(--ds-canvas)!important;color:var(--ds-text)!important}
+html[data-v79-design] body{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px}
+html[data-v79-design] :is(.v79-shell,.v79-workspace,.v79-tiquet-app,.v79-ffpro-app,.v79-marketing-app,.v79-academy-app,.v79-academy-public,.v79-academy-classroom,#app,body){
+ --v79-canvas:var(--ds-canvas)!important;--v79-bg:var(--ds-canvas)!important;--v79-ink:var(--ds-text)!important;--v79-muted:var(--ds-muted)!important;--v79-panel:var(--ds-surface)!important;--v79-panel-2:var(--ds-soft)!important;--v79-panel2:var(--ds-soft)!important;--v79-border:var(--ds-line)!important;--v79-border-dark:var(--ds-line)!important;--v79-line:var(--ds-line)!important;--v79-surface:var(--ds-surface)!important;--v79-soft:var(--ds-soft)!important;--v79-blue:var(--ds-action)!important;--v79-accent:var(--ds-action)!important;--v79-good:var(--ds-teal)!important;--v79-good-bg:var(--ds-good-bg)!important;--v79-warn:var(--ds-warn)!important;--v79-warn-bg:var(--ds-warn-bg)!important;--v79-danger:var(--ds-danger)!important;--v79-shadow:none!important;
+ --canvas:var(--ds-canvas)!important;--surface:var(--ds-surface)!important;--soft:var(--ds-soft)!important;--ink:var(--ds-text)!important;--muted:var(--ds-muted)!important;--line:var(--ds-line)!important;--blue:var(--ds-action)!important;--green:var(--ds-teal)!important;--green-bg:var(--ds-good-bg)!important;--amber:var(--ds-warn)!important;--amber-bg:var(--ds-warn-bg)!important;--danger:var(--ds-danger)!important;
+ --academy-bg:var(--ds-canvas)!important;--academy-panel:var(--ds-surface)!important;--academy-border:var(--ds-line)!important;--academy-blue:var(--ds-action)!important;--academy-teal:var(--ds-teal)!important;
+ --bg:var(--ds-canvas)!important;--ice:var(--ds-soft)!important;--white:var(--ds-surface)!important;--teal:var(--ds-teal)!important;--tealDark:var(--ds-teal)!important;--sky:var(--ds-soft)!important;--radius:6px!important;--shadow:none!important;
+ background-color:var(--ds-canvas)!important;color:var(--ds-text)!important
+}
+html[data-v79-design] :is(.v79-shell,.v79-tiquet-app){height:calc(100dvh - 48px)!important;min-height:calc(100dvh - 48px)!important}
+html[data-v79-design] :is(h1,h2,h3,h4){font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.025em}
+html[data-v79-design] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]){
+ background-color:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-control)!important;font-size:16px!important;min-height:44px;caret-color:var(--ds-action)
+}
+html[data-v79-design] :is(input,textarea)::placeholder{color:var(--ds-muted)!important;opacity:1!important}
+html[data-v79-design] :is(input,select,textarea):focus-visible,html[data-v79-design] :is(button,a,[tabindex]):focus-visible{outline:3px solid var(--ds-action)!important;outline-offset:3px}
+html[data-v79-design] :is(.text-xs,.text-sm,[class~="text-[8px]"],[class~="text-[9px]"],[class~="text-[10px]"],[class~="text-[11px]"],[class~="text-[12px]"],[class~="text-[13px]"]){font-size:14px!important;line-height:1.5!important}
+html[data-v79-design] :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-slate-800,.bg-slate-900,.bg-slate-950,.bg-stone-50,.bg-stone-100,.bg-gray-50,.bg-gray-100,.bg-gray-900,.bg-zinc-900,[class~="bg-[#07111f]"],[class~="bg-[#06101d]"],[class~="bg-[#091728]"],[class~="bg-[#0b1a2c]"],[class~="bg-[#07121f]"],[class~="bg-[#10243b]"],[class~="bg-[#0a1727]"],[class~="bg-[#050d17]"],[class~="bg-[#081422]"],[class~="bg-[#faf8f4]"],[class~="bg-[#f6f8fc]"]){background-color:var(--ds-surface)!important}
+html[data-v79-design] :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-100,.text-slate-200,.text-stone-900,.text-stone-800,.text-gray-900,.text-gray-800,.text-zinc-900,.text-white){color:var(--ds-text)!important}
+html[data-v79-design] :is(.text-slate-600,.text-slate-500,.text-slate-400,.text-slate-300,.text-stone-600,.text-stone-500,.text-gray-600,.text-gray-500,.text-gray-400,.muted){color:var(--ds-muted)!important}
+html[data-v79-design] :is(.border-slate-100,.border-slate-200,.border-slate-300,.border-slate-700,.border-slate-800,.border-stone-200,.border-gray-200){border-color:var(--ds-line)!important}
+html[data-v79-design] :is(.text-blue-300,.text-blue-400,.text-blue-500,.text-blue-600,.text-blue-700,.text-cyan-300,.text-cyan-400,.text-cyan-600,.text-cyan-700,.text-sky-300,.text-indigo-600,[class~="text-[#55c7ff]"],[class~="text-[#65c9ff]"],[class~="text-[#0A86FF]"]){color:var(--ds-action)!important}
+html[data-v79-design] :is(.text-emerald-300,.text-emerald-400,.text-emerald-500,.text-emerald-600,.text-emerald-700,.text-green-500,.text-teal-400,.text-teal-600){color:var(--ds-teal)!important}
+html[data-v79-design] :is(.text-amber-200,.text-amber-300,.text-amber-400,.text-amber-500,.text-amber-600,.text-orange-400){color:var(--ds-warn)!important}
+html[data-v79-design] :is(.text-rose-300,.text-rose-400,.text-rose-500,.text-rose-600,.text-red-400,.text-red-500,.text-red-600){color:var(--ds-danger)!important}
+html[data-v79-design] :is(.bg-emerald-50,.bg-emerald-100,.bg-green-50,.bg-teal-50){background-color:var(--ds-good-bg)!important}
+html[data-v79-design] :is(.bg-amber-50,.bg-amber-100,.bg-orange-50){background-color:var(--ds-warn-bg)!important}
+html[data-v79-design] :is(.bg-rose-50,.bg-rose-100,.bg-red-50){background-color:var(--ds-danger-bg)!important}
+html[data-v79-design] :is([class*="bg-gradient-"],[class*="bg-linear-"],[style*="gradient("]){background-image:none!important;background-color:var(--ds-surface)!important;color:var(--ds-text)!important}
+html[data-v79-design] :is(.bg-clip-text,[class*="text-transparent"]){color:var(--ds-action)!important;-webkit-text-fill-color:var(--ds-action)!important;background-image:none!important}
+html[data-v79-design] :is(.v79-hero,.hub-hero,.hub-page-hero,.vision79-command-hero,.vision79-release-v1,.pos-hero,.pos-login-story,.pos-auth-story,.auth-story,.hero-panel){
+ background:var(--ds-surface)!important;color:var(--ds-text)!important;border:1px solid var(--ds-line)!important;border-radius:6px!important;box-shadow:none!important
+}
+html[data-v79-design] :is(.v79-hero,.hub-hero,.hub-page-hero,.vision79-command-hero,.pos-hero) :is(h1,h2,h3,p,span,.text-white){color:var(--ds-text)!important}
+html[data-v79-design] :is(.v79-hero,.hub-hero,.hub-page-hero,.vision79-command-hero)::before,html[data-v79-design] :is(.v79-hero,.hub-hero,.hub-page-hero,.vision79-command-hero,.hub-sidebar)::after{content:none!important}
+html[data-v79-design] :is(.v79-hero,.pos-hero){border-top:3px solid var(--ds-teal)!important;padding:25px 28px!important;min-height:0!important}
+html[data-v79-design] :is(.v79-focus,.vision79-focus-panel){background:var(--ds-soft)!important;border:1px solid var(--ds-line)!important;border-radius:5px!important;color:var(--ds-text)!important;box-shadow:none!important}
+html[data-v79-design] :is(.v79-focus,.vision79-focus-panel) :is(p,span,strong,h2){color:var(--ds-text)!important}
+html[data-v79-design] :is(.v79-app-card,.v79-kpi,.v79-attention,.v79-availability,.card,.executive-card,.academy-course-card,.glass-panel,.glass-panel-dark){background:var(--ds-surface)!important;border-color:var(--ds-line)!important;color:var(--ds-text)!important;border-radius:6px!important;box-shadow:none!important;backdrop-filter:none!important}
+html[data-v79-design] :is(.v79-app-card,.academy-course-card,.executive-card-interactive):hover{transform:none!important;border-color:var(--ds-control)!important}
+html[data-v79-design] :is(.v79-eyebrow,.eyebrow,.navlabel,.nav-label,.metric .label,.topbar .meta,.v79-status){font-size:14px!important}
+html[data-v79-design] :is(.metric .label,.metric small,.topbar .meta,.product small,.pagehead p,.v79-section-heading p,.v79-focus p,.v79-focus-footer,.v79-availability p){color:var(--ds-muted)!important}
+html[data-v79-design] :is(.topbar,.v79-topbar,.hub-topbar){background:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-line)!important;box-shadow:none!important}
+html[data-v79-design] :is(.btn,.product,.search,.academy-input){border-radius:5px!important;background-color:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-control)!important}
+html[data-v79-design] :is(.btn.primary,.btn-primary,.v79-primary,.academy-primary,.bg-blue-600,.bg-indigo-600,.bg-cyan-600,.bg-emerald-600,.bg-teal-600,[class~="bg-[#0A86FF]"],[class~="bg-[#0a86ff]"]){
+ background:var(--ds-action)!important;color:var(--ds-on-action)!important;border-color:var(--ds-action)!important;border-radius:5px!important;box-shadow:none!important;min-height:44px
+}
+html[data-v79-design] :is(.btn.primary,.btn-primary,.v79-primary,.academy-primary,.bg-blue-600,.bg-indigo-600,.bg-cyan-600,.bg-emerald-600,.bg-teal-600,[class~="bg-[#0A86FF]"],[class~="bg-[#0a86ff]"]) :is(span,svg,.text-white,.text-slate-100){color:var(--ds-on-action)!important}
+html[data-v79-design] :is(.pill,.v79-status[data-status=ok]){color:var(--ds-teal)!important}
+html[data-v79-design] .pill{background:var(--ds-good-bg)!important;border-radius:4px!important;font-size:13px!important}
+html[data-v79-design] .pill.warn{background:var(--ds-warn-bg)!important;color:var(--ds-warn)!important}
+html[data-v79-design] :is(.pill.danger,.pill.bad){background:var(--ds-danger-bg)!important;color:var(--ds-danger)!important}
+html[data-v79-design] :is(th,thead){background-color:var(--ds-soft)!important;color:var(--ds-text)!important}
+html[data-v79-design] :is(td,tr){border-color:var(--ds-line)!important}
+html[data-v79-design] :is(.academy-study-hero,.academy-hero-visual,.study-lab,.study-notes,.study-solution,.study-provenance,.prompt-preview,.quiz-feedback>div,.lesson-reading,.learning-rows article){background-color:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-line)!important}
+html[data-v79-design] :is(.academy-hero-copy,.lesson-reading,.study-lab,.study-notes,.study-solution,.study-provenance,.prompt-preview,.learning-rows) :is(h1,h2,h3,h4,p,label,li,span){color:var(--ds-text)!important}
+html[data-v79-design] .lesson-reading{font-size:17px!important;line-height:1.75!important;max-width:75ch}
+html[data-v79-design] :is(.hub-login-connected,.hub-login-connected .hub-login-main,.hub-login-connected .hub-login-card,.hub-login-connected .hub-login-form){background:var(--ds-surface)!important;color:var(--ds-text)!important;box-shadow:none!important}
+html[data-v79-design] .hub-login-connected :is(.hub-login-story,.hub-login-story-content){background:var(--ds-soft)!important;color:var(--ds-text)!important}
+html[data-v79-design] .hub-login-connected :is(h1,h2,h3,p,label,.hub-login-pitch){color:var(--ds-text)!important}
+html[data-v79-design] .hub-login-connected .hub-login-submit{background:var(--ds-action)!important;color:var(--ds-on-action)!important;box-shadow:none!important}
+html[data-v79-design] .hub-login-connected .hub-login-submit *{color:var(--ds-on-action)!important}
+html[data-v79-design] :is(.sidebar,.v79-sidebar,.hub-sidebar,aside){--ds-text:var(--ds-rail-text);--ds-muted:var(--ds-rail-muted);background:var(--ds-rail)!important;color:var(--ds-rail-text)!important;border-color:#375269!important;box-shadow:none!important}
+html[data-v79-design] :is(.sidebar,.v79-sidebar,.hub-sidebar,aside) :is(h1,h2,h3,h4,strong,.brand,.text-white,.text-slate-100,.text-slate-200,.text-slate-800,.text-slate-900,.v79-brand){color:var(--ds-rail-text)!important}
+html[data-v79-design] :is(.sidebar,.v79-sidebar,.hub-sidebar,aside) :is(p,small,a,button,.nav-label,.navlabel,.v79-nav-label,.text-slate-400,.text-slate-500,.text-slate-600,.text-slate-300,.v79-nav-link){color:var(--ds-rail-muted)!important}
+html[data-v79-design] :is(.sidebar,.v79-sidebar,.hub-sidebar,aside) :is(button.active,button[aria-current=page],.is-active){background:#153e5d!important;color:#fff!important;box-shadow:inset 3px 0 #00c8c5!important;border-radius:4px!important}
+html[data-v79-design] :is(.sidebar,.v79-sidebar,.hub-sidebar,aside) :is(button,a):focus-visible{outline-color:#9bceff!important}
+html[data-v79-design] .ds-reviewbar{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 18px;background:#071d32!important;color:#eef6fc!important;border-bottom:1px solid #375269;font:14px/1.4 system-ui,sans-serif;position:relative;z-index:80}
+html[data-v79-design] .ds-reviewbar strong{font-size:13px;letter-spacing:.04em;color:#eef6fc!important}
+html[data-v79-design] .ds-reviewbar .ds-review-controls{display:flex;align-items:center;gap:5px}
+html[data-v79-design] .ds-reviewbar button{font:650 14px/1.3 system-ui,sans-serif;min-height:38px;padding:7px 12px;color:#eef6fc!important;background:#071d32!important;border:1px solid #879eaf!important;border-radius:4px!important;cursor:pointer}
+html[data-v79-design] .ds-reviewbar button[aria-pressed=true]{background:#b8ddff!important;color:#071d32!important;border-color:#b8ddff!important}
+html[data-v79-design] .ds-reviewbar button:focus-visible{outline:3px solid #9bceff!important;outline-offset:2px}
+@media(max-width:640px){html[data-v79-design] .ds-reviewbar{padding:4px 10px;gap:8px}html[data-v79-design] .ds-reviewbar strong{max-width:50%;font-size:12px}html[data-v79-design] .ds-reviewbar button{padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){html[data-v79-design] :is(.v79-app-card,.academy-course-card,.executive-card-interactive){transition:none!important}}
+
+html[data-v79-design] :is(.pagehead,.pos-connecting){background:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-line)!important;border-radius:6px!important;box-shadow:none!important}
+html[data-v79-design] .pagehead :is(h1,h2,p,.eyebrow){color:var(--ds-text)!important}
+html[data-v79-design] .ops-banner{background:var(--ds-soft)!important;color:var(--ds-text)!important;border-color:var(--ds-line)!important}
+html[data-v79-design] .ops-banner :is(p,strong,span){color:var(--ds-text)!important}
+html[data-v79-design] :is(.login-art,.site-footer,footer.footer){--ds-text:var(--ds-rail-text);--ds-muted:var(--ds-rail-muted);background:var(--ds-rail)!important;color:var(--ds-rail-text)!important;box-shadow:none!important}
+html[data-v79-design] :is(.login-art,.site-footer,footer.footer) :is(h1,h2,h3,strong,p,span,a){color:var(--ds-rail-text)!important}
+html[data-v79-design] :is(.bg-red-600,.bg-red-700,.bg-rose-600,.bg-rose-700){background:#a32336!important;color:#fff!important}
+html[data-v79-design] :is(.bg-red-600,.bg-red-700,.bg-rose-600,.bg-rose-700) :is(span,svg,.text-white){color:#fff!important}
+html[data-v79-design] :is(.bg-purple-600,.bg-violet-600,.bg-sky-600){background:var(--ds-action)!important;color:var(--ds-on-action)!important}
+html[data-v79-design] :is(.bg-purple-600,.bg-violet-600,.bg-sky-600) :is(span,svg,.text-white){color:var(--ds-on-action)!important}
+
+}
+
+/* Print and financial privacy masking retain the existing application rules. */
+
+@media screen {
+html[data-v79-design] .ds-reviewbar{display:none!important}
+html[data-v79-app=tiquet] .v79-tiquet-app{height:100dvh!important;min-height:100dvh!important;color-scheme:light dark}
+html[data-v79-app=tiquet] .v79-tiquet-app [data-testid=tiquet-theme-toggle],html[data-v79-app=ffpro] .v79-appearance-toggle{order:99;display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;flex-shrink:0;border:1px solid var(--ds-control)!important;border-radius:7px;background:var(--ds-surface)!important;color:var(--ds-text)!important;cursor:pointer}
+html[data-v79-app=tiquet] .v79-tiquet-app [data-testid=tiquet-theme-toggle] svg,html[data-v79-app=ffpro] .v79-appearance-toggle svg{color:inherit!important}
+html[data-v79-app=ffpro] header:has(nav[aria-label="FFPRO workspace"]){background:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-line)!important}
+
+}
+
+/* Reserve space for the existing desktop-only market ticker, not a second header. */
+@media screen {
+html[data-v79-app=ffpro] {--ffpro-market-height:0px;--ffpro-nav-height:64px}
+html[data-v79-app=ffpro] header:has(nav[aria-label="FFPRO workspace"]){top:var(--ffpro-market-height)!important;height:var(--ffpro-nav-height)!important}
+html[data-v79-app=ffpro] main[class*="2xl:pt-32"]{padding-top:calc(var(--ffpro-market-height) + var(--ffpro-nav-height) + 16px)!important}
+}
+@media screen and (min-width:1536px){
+html[data-v79-app=ffpro]{--ffpro-market-height:36px}
+html[data-v79-app=ffpro] [aria-label="Secondary market quotes"] > div.fixed{box-sizing:border-box;height:var(--ffpro-market-height);display:flex;align-items:center;padding-block:0!important;overflow:hidden}
+html[data-v79-app=ffpro] [aria-label="Secondary market quotes"] > div.fixed > div{width:100%;min-width:0}
+}
+
+/* FFPRO light-mode navigation and dashboard controls: semantic colour, not fixed black. */
+@media screen {
+html[data-v79-app=ffpro][data-v79-appearance=light] header a[title="Return to V79 Hub"][href="/api/platform/start"],
+html[data-v79-app=ffpro][data-v79-appearance=light] main .w-9.h-9.rounded-xl.bg-stone-900.border-stone-800 {
+ background:#e5f1fc!important;color:#0055a5!important;border-color:#9bbfdf!important;
+}
+html[data-v79-app=ffpro][data-v79-appearance=light] header a[title="Return to V79 Hub"][href="/api/platform/start"]:hover {background:#d5e9fc!important;color:#003f80!important}
+html[data-v79-app=ffpro][data-v79-appearance=light] main .w-9.h-9.rounded-xl.bg-stone-900.border-stone-800 > svg {color:inherit!important}
+html[data-v79-app=ffpro][data-v79-appearance=light] main div[class~="bg-stone-100/90"] > button.bg-white.shadow-xs {background:#e5f1fc!important;color:#0055a5!important;box-shadow:inset 0 0 0 1px #9bbfdf!important}
+html[data-v79-app=ffpro][data-v79-appearance=light] main div[class~="bg-stone-100/90"] > button.bg-white.shadow-xs > :is(span,svg){color:inherit!important}
+}
+
+/* FFPRO dark-mode semantic utility mapping; screen only. */
+@media screen {
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/15"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/5"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white/10"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white/15"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white/20"]:not(.office-preview-content, .office-preview-content *):hover{background-color:#263d51!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:bg-stone-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-slate-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-900"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-canvas)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-red-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-red-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-500/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-500/15"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-rose-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-red-50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-rose-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-rose-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-rose-50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-rose-500/30"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-danger-bg)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-100/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-50/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-500/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-500/15"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-500/25"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-emerald-600/5"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-teal-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-emerald-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-emerald-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-emerald-50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-emerald-50/40"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-emerald-50/50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-teal-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-teal-50/40"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-good-bg)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:bg-stone-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-50/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-blue-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-cyan-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-cyan-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-100/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-100/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-100/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/25"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/75"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-500/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-600/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-800/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-indigo-950/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-purple-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-purple-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-purple-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-sky-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-sky-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-sky-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-sky-500/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-slate-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-slate-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-slate-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-slate-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-100/95"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-150"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/75"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-50/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-stone-850"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-violet-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/25"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white/95"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-blue-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-cyan-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-100/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-100/90"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-50/30"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-indigo-50/50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-sky-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-slate-50/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-100/60"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-100/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-200/50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-200/60"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-200/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50/50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50/60"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50/70"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-50/90"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-stone-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white/25"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white/70"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-soft)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-white"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:bg-white"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-white"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-surface)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-100/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/85"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-50/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-500/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-500/15"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-amber-950/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-orange-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="bg-orange-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-amber-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-amber-100/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-amber-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:bg-amber-50/20"]:not(.office-preview-content, .office-preview-content *):hover{background-color:var(--ds-warn-bg)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-200/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-200/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-500/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-amber-800/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-200/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-500/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-blue-800/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-cyan-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-cyan-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-cyan-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-150"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-200/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-300/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-300/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-400/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-400/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-500/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-800/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-emerald-800/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-100/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-100/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-150"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200/85"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-200/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-400/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-400/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-800/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-indigo-800/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-orange-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-purple-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-purple-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-purple-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-purple-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-red-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-400/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-500/20"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-500/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-rose-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-sky-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-teal-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-violet-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:border-emerald-500"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:border-emerald-600"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:border-indigo-500"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:border-indigo-600"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:border-teal-600"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-amber-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-amber-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-amber-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-blue-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-emerald-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-emerald-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-emerald-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-emerald-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-100"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-150"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-400/40"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-500/80"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-indigo-600/50"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-red-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-rose-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-rose-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-teal-500"]:not(.office-preview-content, .office-preview-content *):hover{border-color:#42677e!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-black/10"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-gray-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-slate-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-slate-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-slate-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-150"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-150/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/85"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-200/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-250"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-300/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-600/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-700/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-700/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-800/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-800/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-850"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-stone-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-white"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-white/25"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="border-white/30"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="divide-slate-100"]:not(.office-preview-content, .office-preview-content *) > :not([hidden]) ~ :not([hidden]),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="divide-stone-100"]:not(.office-preview-content, .office-preview-content *) > :not([hidden]) ~ :not([hidden]),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="divide-stone-150"]:not(.office-preview-content, .office-preview-content *) > :not([hidden]) ~ :not([hidden]),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="divide-stone-200/80"]:not(.office-preview-content, .office-preview-content *) > :not([hidden]) ~ :not([hidden]),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="divide-stone-800"]:not(.office-preview-content, .office-preview-content *) > :not([hidden]) ~ :not([hidden]),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-stone-300"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-stone-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-stone-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:border-stone-700"]:not(.office-preview-content, .office-preview-content *):hover{border-color:var(--ds-line)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-indigo-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-indigo-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-indigo-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-blue-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-blue-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-cyan-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-indigo-850"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-blue-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-cyan-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-cyan-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-cyan-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-200/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-200/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-300/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-600/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-600/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-indigo-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-purple-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-purple-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-purple-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-purple-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-purple-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-700/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-850"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-sky-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-violet-700"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-action)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-red-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-red-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-rose-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-rose-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-red-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-red-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-red-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-red-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-rose-950"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-danger)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="placeholder-slate-400"]:not(.office-preview-content, .office-preview-content *)::placeholder,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="placeholder-stone-400"]:not(.office-preview-content, .office-preview-content *)::placeholder,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-600"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-muted)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-emerald-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-emerald-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-teal-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-400"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-500"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-900"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-emerald-950"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-200/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-200/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-50"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-600/60"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-600/80"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-emerald-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-teal-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-teal-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-teal-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-teal-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-teal-900"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-teal)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-stone-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-stone-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-stone-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-stone-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-white"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="focus:text-stone-700"]:not(.office-preview-content, .office-preview-content *):focus,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-slate-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-200"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-900"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-stone-950"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-white"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-slate-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-100"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-355"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-850"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-stone-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-white"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-white/40"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-white/70"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-white/80"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-text)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root .group:hover [class~="group-hover:text-amber-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-amber-600"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-amber-700"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-amber-800"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-amber-900"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="hover:text-amber-950"]:not(.office-preview-content, .office-preview-content *):hover,
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-200"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-400"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-500"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-600"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-900"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-900/90"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-amber-950"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-orange-300"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-orange-700"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-orange-800"]:not(.office-preview-content, .office-preview-content *),
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root [class~="text-orange-900"]:not(.office-preview-content, .office-preview-content *){color:var(--ds-warn)!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-amber-600"]:not(.office-preview-content, .office-preview-content *){background-color:#92400e!important;color:#fff!important;border-color:#92400e!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-amber-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-amber-700"]:not(.office-preview-content, .office-preview-content *){background-color:#92400e!important;color:#fff!important;border-color:#92400e!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-amber-700"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-blue-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-blue-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-cyan-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-cyan-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-600"]:not(.office-preview-content, .office-preview-content *){background-color:#006b70!important;color:#fff!important;border-color:#006b70!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-700"]:not(.office-preview-content, .office-preview-content *){background-color:#006b70!important;color:#fff!important;border-color:#006b70!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-700"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-900"]:not(.office-preview-content, .office-preview-content *){background-color:#006b70!important;color:#fff!important;border-color:#006b70!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-emerald-900"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-700"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-700"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-800"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-indigo-800"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-purple-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-purple-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-red-600"]:not(.office-preview-content, .office-preview-content *){background-color:#9f1239!important;color:#fff!important;border-color:#9f1239!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-red-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-rose-600"]:not(.office-preview-content, .office-preview-content *){background-color:#9f1239!important;color:#fff!important;border-color:#9f1239!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-rose-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-sky-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-sky-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-teal-600"]:not(.office-preview-content, .office-preview-content *){background-color:#006b70!important;color:#fff!important;border-color:#006b70!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-teal-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-teal-700"]:not(.office-preview-content, .office-preview-content *){background-color:#006b70!important;color:#fff!important;border-color:#006b70!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-teal-700"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-violet-600"]:not(.office-preview-content, .office-preview-content *){background-color:#0055a5!important;color:#fff!important;border-color:#0055a5!important;}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root  :is(button,a)[class~="bg-violet-600"]:not(.office-preview-content, .office-preview-content *) > :is(span,svg):not([class*="bg-"]){color:#fff!important;}
+html[data-v79-app=ffpro][data-v79-appearance=dark] #root nav[aria-label="FFPRO workspace"]{background:var(--ds-soft)!important;border-color:var(--ds-line)!important}
+html[data-v79-app=ffpro][data-v79-appearance=dark] #root main div[class~="bg-stone-100/90"] > button.bg-white.shadow-xs{background:#28516e!important;color:#eff6fc!important}
+html[data-v79-app=ffpro][data-v79-appearance=dark] #root main div[class~="bg-stone-100/90"] > button.bg-white.shadow-xs > :is(span,svg):not([class*="bg-"]){color:inherit!important}
+html[data-v79-app=ffpro][data-v79-appearance=dark] #root header a[title="Return to V79 Hub"]{background:var(--ds-soft)!important;color:var(--ds-action)!important;border-color:var(--ds-line)!important}
+html[data-v79-app=ffpro][data-v79-appearance=dark] #root #ffpro-capture{background:var(--ds-soft)!important}
+}
+
+/* FFPRO project action contrast 20261204: preserve filled actions and selected tab
+   against the generic light/dark utility remapping. Office content excluded. */
+@media screen {
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance] #root button.bg-stone-900.text-white:not(.office-preview-content, .office-preview-content *) {
+  background-color:#0055a5!important;color:#ffffff!important;border-color:#0055a5!important;
+}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance] #root button.bg-stone-900.text-white:not(.office-preview-content, .office-preview-content *):hover:not(:disabled) {
+  background-color:#003f80!important;color:#ffffff!important;
+}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance] #root button.bg-stone-900.text-white:not(.office-preview-content, .office-preview-content *):disabled {
+  background-color:var(--ds-soft)!important;color:var(--ds-muted)!important;border-color:var(--ds-line)!important;opacity:1!important;cursor:not-allowed;
+}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance] #root nav[aria-label="Project Navigation"] button.bg-white.shadow-md {
+  background-color:#e5f1fc!important;color:#071d32!important;box-shadow:inset 0 0 0 1px #9bbfdf!important;
+}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance] #root nav[aria-label="Project Navigation"] button.bg-white.shadow-md > :is(span,svg):not([class*="bg-"]) {
+  color:inherit!important;
+}
+html[data-v79-app=ffpro][data-v79-design][data-v79-appearance=dark] #root nav[aria-label="Project Navigation"] button.bg-white.shadow-md {
+  background-color:#28516e!important;color:#eff6fc!important;box-shadow:inset 0 0 0 1px #879eaf!important;
+}
+}

@@ -1,4 +1,7 @@
+import {queueLinkedProjectProgress} from "./projectProgressEvent.js";
+import {preserveServerFinancials} from './jobFinancials.js';
 import crypto from 'crypto';
+import {isLegacyIdentity,sameIdentityScope} from './identityScope.js';
 import { hasPostgres, realPool, readDB, writeDB } from './db.js';
 
 const nowISO = () => new Date().toISOString();
@@ -61,7 +64,7 @@ function sanitizeProjectRow(row, role) {
 const pg = {
   async findUserByEmail(email) {
     const { rows } = await realPool.query(
-      'SELECT id, email, username, display_name FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id, email, username, display_name FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL',
       [email]
     );
     return rows[0] || null;
@@ -109,7 +112,7 @@ const pg = {
     const client = await realPool.connect();
     try {
       await client.query('BEGIN');
-      const { rows } = await client.query('SELECT version FROM projects WHERE id = $1 FOR UPDATE', [projectId]);
+      const { rows } = await client.query('SELECT version, data FROM projects WHERE id = $1 FOR UPDATE', [projectId]);
       if (!rows[0]) {
         await client.query('ROLLBACK');
         return { conflict: false, notFound: true };
@@ -119,11 +122,13 @@ const pg = {
         await client.query('ROLLBACK');
         return { conflict: true, version: currentVersion };
       }
+      data = preserveServerFinancials(data, typeof rows[0].data === 'string' ? JSON.parse(rows[0].data) : rows[0].data);
       const newVersion = currentVersion + 1;
       const { rows: updated } = await client.query(
         `UPDATE projects SET data = $1, name = COALESCE($2, name), version = $3, updated_at = now() WHERE id = $4 RETURNING *`,
         [JSON.stringify(data), data?.name || null, newVersion, projectId]
       );
+      await queueLinkedProjectProgress(client,updated[0]);
       await client.query('COMMIT');
       return { conflict: false, project: updated[0] };
     } catch (err) {
@@ -202,7 +207,7 @@ const pg = {
 
   async getPendingInvitesForEmail(email) {
     const { rows } = await realPool.query(
-      `SELECT * FROM project_invites WHERE LOWER(email) = LOWER($1) AND status = 'pending'`,
+      `SELECT i.* FROM project_invites i JOIN projects p ON p.id=i.project_id JOIN users u ON u.id=p.owner_id WHERE LOWER(i.email) = LOWER($1) AND i.status = 'pending' AND u.hub_organization_id IS NULL AND u.hub_user_id IS NULL`,
       [email]
     );
     return rows.map(sanitizeInviteRow);
@@ -244,7 +249,7 @@ const pg = {
 const file = {
   async findUserByEmail(email) {
     const db = readDB();
-    const u = db.users.find(x => x.email.toLowerCase() === String(email).toLowerCase());
+    const u = db.users.find(x => isLegacyIdentity(x) && x.email.toLowerCase() === String(email).toLowerCase());
     return u ? { id: u.id, email: u.email, username: u.username, display_name: u.display_name } : null;
   },
 
@@ -296,7 +301,7 @@ const file = {
     if (project.version !== expectedVersion) {
       return { conflict: true, version: project.version };
     }
-    project.data = data;
+    project.data = preserveServerFinancials(data,project.data);
     if (data?.name) project.name = data.name;
     project.version += 1;
     project.updated_at = nowISO();
@@ -411,7 +416,7 @@ const file = {
   async getPendingInvitesForEmail(email) {
     const db = readDB();
     return db.project_invites
-      .filter(i => i.email.toLowerCase() === String(email).toLowerCase() && i.status === 'pending')
+      .filter(i => i.email.toLowerCase() === String(email).toLowerCase() && i.status === 'pending' && isLegacyIdentity(db.users.find(u=>u.id===db.projects.find(p=>p.id===i.project_id)?.owner_id)))
       .map(sanitizeInviteRow);
   },
 
@@ -472,6 +477,9 @@ export async function acceptInvitation(token, user) {
   if(!realPool) {
     const db=readDB(),invite=db.project_invites.find(i=>i.token_hash===tokenHash || (!i.token_hash && i.token===token));
     if(!valid(invite)) return null;
+    const owner=db.users.find(u=>u.id===db.projects.find(p=>p.id===invite.project_id)?.owner_id);
+    const member=db.users.find(u=>u.id===user.id);
+    if(!sameIdentityScope(owner,member)||!member?.email_verified_at||member.email.toLowerCase()!==invite.email.toLowerCase()) return null;
     if(!db.project_members.some(m=>m.project_id===invite.project_id && m.user_id===user.id)) db.project_members.push({project_id:invite.project_id,user_id:user.id,role:invite.role,added_at:nowISO()});
     invite.status='accepted';invite.accepted_at=nowISO();writeDB(db);return sanitizeInviteRow(invite);
   }
@@ -483,6 +491,9 @@ export async function acceptInvitation(token, user) {
       [tokenHash,token]
     )).rows[0];
     if(!valid(invite)){await client.query('ROLLBACK');return null;}
+    const owner=(await client.query('SELECT u.* FROM projects p JOIN users u ON u.id=p.owner_id WHERE p.id=$1 FOR SHARE OF p,u',[invite.project_id])).rows[0];
+    const member=(await client.query('SELECT * FROM users WHERE id=$1 FOR SHARE',[user.id])).rows[0];
+    if(!sameIdentityScope(owner,member)||!member?.email_verified_at||member.email.toLowerCase()!==invite.email.toLowerCase()){await client.query('ROLLBACK');return null;}
     await client.query('INSERT INTO project_members(project_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(project_id,user_id) DO NOTHING',[invite.project_id,user.id,invite.role]);
     await client.query("UPDATE project_invites SET status='accepted',accepted_at=now() WHERE id=$1",[invite.id]);
     await client.query('COMMIT');return sanitizeInviteRow(invite);

@@ -90,8 +90,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Fire Finance Pro Notification';
   const options = {
     body: data.body || 'You have new unread items in Fire Finance Pro',
-    icon: '/logo.png',
-    badge: '/favicon.png',
+    icon: '/app-icon-512.png',
+    badge: '/favicon.png?v=3',
     data: data.url || '/',
     tag: data.tag || 'ffpro-notification'
   };

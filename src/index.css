@@ -69,22 +69,10 @@ h1, h2, h3, h4, h5, h6 {
 .privacy-mode-enabled .currency-val {
     filter: blur(6px) !important;
     user-select: none !important;
-    transition: filter 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: none !important;
 }
 
-/* Hover unmask: smooth hover peak */
-.privacy-mask:hover,
-.privacy-mode-enabled .privacy-mask:hover,
-.privacy-mode-enabled .font-tabular:hover,
-.privacy-mode-enabled .tabular-nums:hover,
-.privacy-mode-enabled .privacy-sensitive:hover,
-.privacy-mode-enabled [data-privacy="true"]:hover,
-.privacy-mode-enabled [data-sensitive="true"]:hover,
-.privacy-mode-enabled .privacy-amount:hover,
-.privacy-mode-enabled .financial-val:hover,
-.privacy-mode-enabled .currency-val:hover {
-    filter: blur(0px) !important;
-}
+/* Explicit privacy mode remains masked until switched off. */
 
 /* Mask chart tooltips & labels in Privacy Mode */
 .privacy-mode-enabled .recharts-tooltip-wrapper,
@@ -94,17 +82,9 @@ h1, h2, h3, h4, h5, h6 {
 .privacy-mode-enabled .recharts-pie-label-text,
 .privacy-mode-enabled .recharts-text {
     filter: blur(5px) !important;
-    transition: filter 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: none !important;
 }
 
-.privacy-mode-enabled .recharts-tooltip-wrapper:hover,
-.privacy-mode-enabled .recharts-default-tooltip:hover,
-.privacy-mode-enabled .recharts-cartesian-axis-tick text:hover,
-.privacy-mode-enabled .recharts-cartesian-axis-tick-value:hover,
-.privacy-mode-enabled .recharts-pie-label-text:hover,
-.privacy-mode-enabled .recharts-text:hover {
-    filter: blur(0px) !important;
-}
 .custom-scrollbar::-webkit-scrollbar { width: 6px; }
 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }

@@ -1,3 +1,4 @@
+import { canonicalEventOrganization, verifiedEventOrganization, ORGANIZATION_REVIEW_REQUIRED } from "./platformEventOrganization.js";
 import crypto from "node:crypto";
 import { pool } from "./db.js";
 
@@ -35,12 +36,14 @@ export async function queueFinanceSnapshotEvent(client, userId, version, data) {
     investmentGoals: Array.isArray(data?.investmentGoals) ? data.investmentGoals.length : 0,
     budgets: data?.categoryBudgets && typeof data.categoryBudgets === "object" ? Object.keys(data.categoryBudgets).length : 0,
   };
+  const identity = await client.query("SELECT hub_organization_id FROM users WHERE id = $1", [userId]);
+  const pinnedOrganization = canonicalEventOrganization(identity.rows?.[0]?.hub_organization_id);
   await client.query(
     `INSERT INTO platform_event_outbox
-      (id, user_id, event_type, occurred_at, payload_json, status, attempts, next_attempt_at, created_at)
-     VALUES ($1,$2,$3,$4,$5,'pending',0,$6,$7)
+      (id, user_id, event_type, occurred_at, payload_json, status, attempts, next_attempt_at, created_at, hub_organization_id)
+     VALUES ($1,$2,$3,$4,$5,'pending',0,$6,$7,$8)
      ON CONFLICT (id) DO NOTHING`,
-    [id, userId, "finance.snapshot.updated", now.toISOString(), JSON.stringify(payload), now.toISOString(), now.toISOString()]
+    [id, userId, "finance.snapshot.updated", now.toISOString(), JSON.stringify(payload), now.toISOString(), now.toISOString(), pinnedOrganization]
   );
   return id;
 }
@@ -49,17 +52,18 @@ async function deliver(row) {
   if (!platformEventsConfigured()) return "disabled";
   let payload = {};
   try { payload = typeof row.payload_json === "string" ? JSON.parse(row.payload_json) : (row.payload_json || {}); } catch {}
-  const identityResult = await pool.query(
-    "SELECT hub_organization_id FROM users WHERE id = $1",
-    [row.user_id]
-  ).catch(() => ({ rows: [] }));
-  const hubOrganizationId = identityResult.rows?.[0]?.hub_organization_id || null;
+  let identityResult;
+  try {
+    identityResult = await pool.query("SELECT hub_organization_id FROM users WHERE id = $1", [row.user_id]);
+  } catch { return "pending"; }
+  const organizationRef = verifiedEventOrganization(row.hub_organization_id, identityResult.rows?.[0]?.hub_organization_id);
+  if (!organizationRef) return "unmapped";
   const event = {
     id: row.id,
     type: row.event_type,
     version: 1,
     occurredAt: new Date(row.occurred_at).toISOString(),
-    organizationRef: String(hubOrganizationId || row.user_id),
+    organizationRef,
     subjectId: String(row.user_id),
     payload,
   };
@@ -75,6 +79,7 @@ async function deliver(row) {
         "x-v79-signature": sign(body, timestamp),
       },
       body,
+      redirect: "error",
       signal: AbortSignal.timeout(7000),
     });
     if (response.ok) return "sent";
@@ -91,7 +96,7 @@ export async function flushPlatformEvents() {
   try {
     const now = new Date().toISOString();
     const { rows } = await pool.query(
-      `SELECT id,user_id,event_type,occurred_at,payload_json,attempts
+      `SELECT id,user_id,hub_organization_id,event_type,occurred_at,payload_json,attempts
        FROM platform_event_outbox
        WHERE status='pending' AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
        ORDER BY created_at ASC LIMIT 25`,
@@ -104,10 +109,10 @@ export async function flushPlatformEvents() {
           "UPDATE platform_event_outbox SET status='sent',sent_at=$1,last_error=NULL WHERE id=$2",
           [new Date().toISOString(), row.id]
         );
-      } else if (state === "failed") {
+      } else if (state === "failed" || state === "unmapped") {
         await pool.query(
           "UPDATE platform_event_outbox SET status='failed',attempts=attempts+1,last_error=$1 WHERE id=$2",
-          ["Permanent rejection from V79 Hub", row.id]
+          [state === "unmapped" ? ORGANIZATION_REVIEW_REQUIRED : "Permanent rejection from V79 Hub", row.id]
         );
       } else if (state === "pending") {
         const attempts = Number(row.attempts || 0) + 1;

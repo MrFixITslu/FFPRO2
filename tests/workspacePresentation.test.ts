@@ -6,11 +6,12 @@ import { financeSyncStatus, readFinanceAppearance, isUsableBriefing } from '../s
 import { FinanceWorkspaceChrome } from '../src/components/FinanceWorkspaceChrome';
 
 test('save status never claims saved while pending, failed or actively syncing',()=>{
-  assert.equal(financeSyncStatus(false,null,false).label,'Saved');
+  assert.equal(financeSyncStatus(false,null,false).label,'Up to date');
   assert.equal(financeSyncStatus(false,null,true).label,'Unsaved changes');
   assert.equal(financeSyncStatus(false,'offline',true).label,'Save needs attention');
   assert.equal(financeSyncStatus(true,'previous error',true).label,'Saving…');
   assert.doesNotMatch(financeSyncStatus(false,'offline',true).description,/Changes saved/);
+  assert.match(financeSyncStatus(false,null,false).description,/No pending changes reported/);
 });
 test('appearance defaults to light when storage is absent, blocked or invalid',()=>{
   const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');

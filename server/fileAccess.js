@@ -1,9 +1,14 @@
 import { projectsDb } from './projectsDb.js';
-import { pool } from './db.js';
+import { pool,realPool } from './db.js';
+import {businessVaultScope} from './vaultBusinessScope.js';
 import { decryptForUser } from './crypto.js';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function projectAccess(projectId, userId, write = false) {
   if (!userId || typeof projectId !== 'string') return false;
+  if(realPool){
+    try{if(await businessVaultScope(realPool,projectId,userId,{write}))return true}
+    catch(e){if(e.status===403)return false;throw e}
+  }
   // Shared IDs are UUIDs. Personal plans use application-generated IDs.
   if (uuid.test(projectId)) {
     const project = await projectsDb.getProjectById(projectId);
@@ -19,6 +24,13 @@ export async function projectAccess(projectId, userId, write = false) {
 }
 export async function fileAccess(file, userId, write = false) {
   if (!userId || !file) return false;
+  if(realPool&&file.projectId){
+    try{
+      const scope=await businessVaultScope(realPool,file.projectId,userId,{write});
+      if(scope)return !file.organizationId||file.organizationId===scope.organizationId;
+      if(file.organizationId)return false;
+    }catch(e){if(e.status===403)return false;throw e}
+  }
   if (file.projectId && uuid.test(file.projectId)) {
     const project = await projectsDb.getProjectById(file.projectId);
     if (project) return projectAccess(file.projectId, userId, write);

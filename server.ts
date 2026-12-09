@@ -1,5 +1,8 @@
+import {createMaterialReceiver} from './server/posMaterialCosts.js';
+import {jobFinancialsRouter} from './server/routes/jobFinancials.js';
 import { createHubEntitlementChecker } from "./server/hubEntitlementRevalidation.js";
 import { createHubSessionEnforcement } from "./server/hubSessionEnforcement.js";
+import {createFinanceSessionStatusChecker,createFinanceSessionVerifier} from "./server/hubSessionStatus.js";
 import './server/config.js';
 import { initPush, startPushScheduler } from './server/push.js';
 import express from 'express';
@@ -13,6 +16,7 @@ import rateLimit from 'express-rate-limit';
 import passport from './server/passport.js';
 import { canonicalOrigin, production } from './server/config.js';
 import { databaseReady, realPool, hasPostgres } from './server/db.js';
+import { initializeIntegrationSchema } from './server/database-schema-startup.mjs';
 import { initSecuritySchema } from './server/securityStore.js';
 import { sameOriginOnly, csrfProtection } from './server/middleware/sameOriginOnly.js';
 import { allowedHost } from './server/middleware/allowedHost.js';
@@ -38,14 +42,18 @@ import {planningUserRouter,planningGatewayRouter} from './server/routes/tiquetPl
 import tiquetPlanningSharedFilesRoutes from './server/routes/tiquetPlanningSharedFiles.js';
 import {sweepPlanningCallbacks} from './server/tiquetPlanningCallbacks.js';
 import { initTiquetPlanningSchema } from './server/tiquetPlanningStore.js';
+import {startPgDashboard,poolAdapter} from './dashboard-events/postgres-dashboard-outbox.mjs';
+import {ensureBusinessVaultSchema} from './server/vaultBusinessScope.js';
 import { startPlatformEventPump } from './server/platformEvents.js';
 import { consumeHubLaunchTicket, hubPublicUrl, provisionHubFinanceUser } from './server/hubAccess.js';
 
 async function bootstrap() {
   await databaseReady;
   // This PostgreSQL-only integration schema is created before accepting gateway traffic.
-  if (realPool) await initTiquetPlanningSchema(realPool);
+  if (realPool) await initializeIntegrationSchema(realPool, initTiquetPlanningSchema, ensureBusinessVaultSchema);
   await initSecuritySchema();
+  if(process.env.V79_DASHBOARD_EVENTS_ENABLED==='1'&&!realPool)throw Error('Dashboard events require PostgreSQL');
+  const dashboardProducer=realPool?await startPgDashboard('ffpro',poolAdapter(realPool)):undefined;
   await initPush();
   startPlatformEventPump();
   // Off by default until the dedicated planning callback secret and HTTPS
@@ -93,6 +101,7 @@ async function bootstrap() {
       res.json({ ok: true, database: hasPostgres ? 'postgresql' : 'development-only' });
     } catch { res.status(503).json({ ok: false }); }
   });
+  app.post('/api/platform/pos/job-cost', express.raw({type:'application/json',limit:'32kb'}),createMaterialReceiver({pool:realPool}));
   app.use(express.json({ limit: '5mb' }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   const PgStore = connectPgSimple(session);
@@ -113,7 +122,14 @@ async function bootstrap() {
 
   // Hub-created FFPRO sessions are intentionally short-lived so a cancelled
   // subscription or changed entitlement cannot leave a week-long finance session.
-  app.use(createHubSessionEnforcement({ checkHubSubscription }));
+  const bindingEnabled=process.env.V79_FFPRO_SESSION_BINDING_ENABLED==="1";
+  if(bindingEnabled && (!checkHubSubscription || process.env.V79_ALLOW_LEGACY_AUTH==="1")) throw Error("FFPRO session binding requires Hub-only authentication and entitlement verification");
+  const checkHubSession=bindingEnabled ? createFinanceSessionStatusChecker({
+    hubUrl:process.env.V79_HUB_INTERNAL_URL,secret:process.env.V79_FFPRO_LAUNCH_SECRET,
+  }) : null;
+  const verifyBoundSession=checkHubSession ? createFinanceSessionVerifier(checkHubSession) : null;
+  realtimeHub.verifyBoundSession=verifyBoundSession;
+  app.use(createHubSessionEnforcement({ checkHubSubscription,verifyBoundSession }));
 
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   app.get('/api/auth/csrf', (req, res) => {
@@ -136,6 +152,9 @@ async function bootstrap() {
     if(!/^[A-Za-z0-9_-]{32,180}$/.test(ticket)) return res.status(400).send('Invalid V79 Hub launch ticket.');
     try {
       const hubSession=await consumeHubLaunchTicket(ticket);
+      if(checkHubSession && !await checkHubSession({
+        hubSessionId:hubSession.hubSessionId,organizationId:hubSession.organization?.id,scopedUserId:hubSession.user?.id
+      })) throw Error("Verified Hub session required");
       const user=await provisionHubFinanceUser(hubSession);
 
       await new Promise<void>((resolve,reject)=>{
@@ -148,6 +167,7 @@ async function bootstrap() {
       current.hubManaged=true;
       current.hubOrganizationId=hubSession.organization.id;
       current.hubUserId=hubSession.user.id;
+      if(bindingEnabled)current.hubSessionId=hubSession.hubSessionId;
       current.hubRole=hubSession.role;
       current.hubAccessExpiresAt=Date.now()+30*60*1000;
       current.csrfToken=crypto.randomBytes(32).toString('hex');
@@ -188,6 +208,7 @@ async function bootstrap() {
   app.use('/api/ai', aiRoutes);
   app.use('/api/projects', projectsRoutes);
   app.use('/api/projects', planningUserRouter);
+  app.use('/api/projects', jobFinancialsRouter);
   app.use('/api/invites', invitesRoutes);
   app.use('/api/realtime', realtimeRoutes);
   app.use('/api/gmail', gmailRoutes);
@@ -222,6 +243,7 @@ async function bootstrap() {
   const shutdown = () => {
     if(pushTimer)clearInterval(pushTimer);
     fundingJob?.stop();
+    dashboardProducer?.stop();
     realtimeHub.close();
     server.close(async () => { await realPool?.end(); process.exit(0); });
     server.closeIdleConnections();

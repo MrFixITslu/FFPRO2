@@ -1,3 +1,4 @@
+import {isLegacyIdentity} from '../identityScope.js';
 import { Router } from '../http.js';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
@@ -128,7 +129,7 @@ router.post('/register', async (req, res) => {
   try {
     // FIX: Ensure case-insensitive email uniqueness
     const existing = await pool.query(
-      'SELECT id, email, email_verified_at FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id, email, email_verified_at FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL',
       [email]
     );
     if (existing.rows[0]) {
@@ -206,7 +207,7 @@ router.post('/login', async (req, res) => {
   try {
     // FIX: Use case-insensitive email lookup
     const { rows } = await pool.query(
-      'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL',
       [email]
     );
     const user = rows[0];
@@ -266,7 +267,7 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL',
       [email]
     );
     const user = rows[0];
@@ -337,6 +338,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'User account not found.' });
     }
 
+    if (!isLegacyIdentity(user)) return res.status(403).json({error:'Manage your account in V79 Hub.'});
     if (user.password_hash) {
       if (!currentPassword || typeof currentPassword !== 'string') {
         return res.status(400).json({ error: 'Current password is required.' });
@@ -510,7 +512,7 @@ router.post('/resend-verification', forgotPasswordLimiter, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, email, email_verified_at FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id, email, email_verified_at FROM users WHERE LOWER(email) = LOWER($1) AND hub_organization_id IS NULL AND hub_user_id IS NULL',
       [email]
     );
     const user = rows[0];
@@ -535,6 +537,7 @@ router.post('/verify-email/send', forgotPasswordLimiter, async (req, res) => {
   if (!req.isAuthenticated || !req.isAuthenticated()) {
     return res.status(401).json({ error: 'Not authenticated.' });
   }
+  if (!isLegacyIdentity(req.user)) return res.status(403).json({error:'Manage your account in V79 Hub.'});
   if (req.user?.email_verified_at) return res.json({ ok: true });
   const token = await createVerification(req.user.id);
   const result = await sendVerificationEmail({ toEmail: req.user.email, verificationLink: `${getFrontendUrl(req)}/verify-email?token=${token}` });

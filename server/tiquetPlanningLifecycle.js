@@ -1,5 +1,8 @@
+import {settledRevenue} from './tiquetCommercialStage.js';
 import { PlanningContractError } from './tiquetPlanningContract.js';
 import {approvePlanningFiles} from './tiquetPlanningSharedFiles.js';
+import {requireAuthoritativeTerms,assertAuthoritativeCostEvidence} from './financeAuthority.js';
+import {costCoverageDigests,COST_CATEGORIES} from './projectFinanceReview.js';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ident=/^[A-Za-z0-9._:-]{8,180}$/;
@@ -16,7 +19,7 @@ export async function markTiquetReviewReady(pool,{projectId,userId,approvedFileI
   try{
     await client.query('BEGIN');
     const owner=(await client.query(
-      'SELECT role FROM project_members WHERE project_id=$1 AND user_id=$2',
+      'SELECT m.role,u.hub_organization_id FROM project_members m JOIN users u ON u.id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2 FOR SHARE OF m,u',
       [projectId,userId])).rows[0];
     if(!owner||!['owner','editor'].includes(owner.role))
       throw new PlanningContractError('FORBIDDEN','Not authorised for this plan.',403);
@@ -30,7 +33,7 @@ export async function markTiquetReviewReady(pool,{projectId,userId,approvedFileI
       [projectId])).rows[0];
     if(!link)throw new PlanningContractError('NOT_FOUND','Planning link not found.',404);
     const data=typeof plan.data==='string'?JSON.parse(plan.data):plan.data;
-    if(data?.tiquet?.organizationId!==link.organization_id||
+    if(owner.hub_organization_id!==link.organization_id||data?.tiquet?.organizationId!==link.organization_id||
        data?.tiquet?.jobId!==link.tiquet_job_id)
       throw new PlanningContractError('TENANT_MISMATCH','Plan has incorrect tenant.',403);
     if(link.state==='closed')
@@ -89,6 +92,17 @@ export async function closeTiquetServiceProject(pool,{organizationId,jobId,proje
     const data=typeof row.data==='string'?JSON.parse(row.data):row.data;
     if(data?.tiquet?.organizationId!==organizationId||data?.tiquet?.jobId!==jobId)
       throw new PlanningContractError('TENANT_MISMATCH','Project tenant mismatch.',403);
+    const terms=requireAuthoritativeTerms(data);
+    const stage=(await client.query('SELECT payload FROM tiquet_project_commercial_stage WHERE project_id=$1 AND organization_id=$2 AND job_id=$3',[projectId,organizationId,jobId])).rows[0]?.payload;
+    if(stage?.stage!=='Paid'||stage.currency!==terms.currency||stage.agreedValueMinor!==terms.agreedValueMinor||settledRevenue(stage,terms.agreedValueMinor)===null||!stage.acceptedAt||(terms.agreedValueMinor>0&&!stage.invoiceIssuedAt))throw new PlanningContractError('SETTLEMENT_REQUIRED','Verified delivery and full settlement required.',409);
+    await assertAuthoritativeCostEvidence(client,{projectId,organizationId,jobId});
+    const rows=(await client.query('SELECT source_system,source_id,category,currency,amount_minor,fingerprint FROM tiquet_project_cost_receipts WHERE project_id=$1 AND organization_id=$2 AND job_id=$3',[projectId,organizationId,jobId])).rows;
+    if(rows.some(r=>r.currency!==terms.currency))throw new PlanningContractError('CURRENCY_MISMATCH','Cost currency reconciliation required.',409);
+    const digests=costCoverageDigests(rows);
+    const reviewed=(await client.query('SELECT category,cost_digest FROM project_finance_coverage WHERE project_id=$1',[projectId])).rows;
+    if(!COST_CATEGORIES.every(category=>reviewed.some(r=>r.category===category&&r.cost_digest===digests[category])))throw new PlanningContractError('COST_COVERAGE_REQUIRED','Finance owner must verify all five actual-cost categories before closure.',409);
+    const budget=(await client.query('SELECT amount_minor FROM project_finance_budget_reviews WHERE project_id=$1 ORDER BY revision DESC LIMIT 1',[projectId])).rows[0];
+    if(!budget&&terms.budgetMinor===null)throw new PlanningContractError('BUDGET_REQUIRED','Approved project budget required before closure.',409);
     const updated={...data,status:'closed',closedAt:new Date().toISOString(),
       tiquet:{...data.tiquet,planningStatus:'closed'}};
     await client.query(

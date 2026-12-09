@@ -194,6 +194,9 @@ export interface SystemUploadedFile {
   id: string;
   userId?: string | null;
   projectId?: string | null;
+  category?: string;
+  version?: number;
+  previousFileId?: string | null;
   fileName: string;
   fileType: string;
   fileSize: number;
@@ -224,7 +227,8 @@ export const uploadFileToSystemDatabase = async (
   file: File | Blob,
   projectId?: string,
   customName?: string,
-  existingFileId?: string
+  existingFileId?: string,
+  category?: string
 ): Promise<SystemUploadedFile> => {
   const fileName = customName || (file instanceof File ? file.name : 'document.bin');
   const fileType = file.type || 'application/octet-stream';
@@ -235,10 +239,11 @@ export const uploadFileToSystemDatabase = async (
   formData.append('file',file,fileName);
   if(projectId) formData.append('projectId',projectId);
   if(existingFileId) formData.append('fileId', existingFileId);
+  if(category) formData.append('category',category);
   const response=await fetch('/api/files/upload',{method:'POST',body:formData,credentials:'include'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error || 'Upload failed.');
-  if(!data.files?.[0])throw new Error('The file could not be saved.');
+  if(!data.files?.[0]?.id || (projectId && data.files[0].projectId !== projectId))throw new Error('The server did not confirm the requested project storage.');
   return data.files[0];
 };
 

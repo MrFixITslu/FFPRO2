@@ -620,7 +620,7 @@ const Dashboard: React.FC<Props> = ({
               <p className="text-2xl xl:text-3xl font-bold tracking-tight font-tabular privacy-sensitive break-words">
                 {money(dailySafeSpend)}<span className="text-base text-stone-500 font-medium ml-1">/day</span>
               </p>
-              <p className="text-xs text-stone-500 mt-3">{daysUntilNextCycle} days until next cycle · estimate before unpaid commitments</p>
+              <p className="text-xs text-stone-500 mt-3">{daysUntilNextCycle} days until next cycle. Estimate excludes unpaid commitments.</p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1099,8 +1099,9 @@ const Dashboard: React.FC<Props> = ({
            <h3 className="text-xs font-bold text-indigo-600 text-center font-tabular privacy-sensitive">{money(liquidFunds)}</h3>
         </div>
         <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl shadow-sm flex flex-col justify-center text-center">
-           <p className="text-emerald-600/80 text-[13px] font-bold uppercase tracking-wider mb-1">Safe Spend</p>
+           <p className="text-emerald-600/80 text-[13px] font-bold uppercase tracking-wider mb-1">Daily spending guide</p>
            <h3 className="text-sm font-bold text-emerald-700 font-tabular privacy-sensitive">{money(dailySafeSpend)}<span className="text-[13px] text-emerald-600/60 uppercase">/Day</span></h3>
+           <p className="text-xs text-stone-600">Estimate excludes unpaid commitments.</p>
         </div>
         <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl shadow-sm flex flex-col justify-center text-center">
            <p className="text-indigo-600/80 text-[13px] font-bold uppercase tracking-wider mb-1">Days left</p>

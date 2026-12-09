@@ -2,7 +2,7 @@ export function financeSyncStatus(syncing: boolean, error: string | null, unsave
   if (syncing) return {label:'Saving…',tone:'working',description:'Saving your changes. Please wait.'};
   if (error) return {label:'Save needs attention',tone:'warning',description:'Save needs attention. Your local changes are retained; review the warning before retrying.'};
   if (unsaved) return {label:'Unsaved changes',tone:'warning',description:'Unsaved changes. Select to save now.'};
-  return {label:'Saved',tone:'saved',description:'Changes saved. Select to sync again.'};
+  return {label:'Up to date',tone:'saved',description:'No pending changes reported. Select to sync again.'};
 }
 export function readFinanceAppearance(): 'light' | 'dark' {
   try { return localStorage.getItem('ffpro-appearance') === 'dark' ? 'dark' : 'light'; }

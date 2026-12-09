@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {issueLabourReceipt} from './fixtures/tiquet/actual-labour-receipt.mjs';
+import {verifyLabourReceipt} from '../server/actual-labour-receipt.mjs';
+import {reviewProjectFinance,validateFinanceAction} from '../server/projectFinanceReview.js';
+const key='fixture-only-actual-labour-receipt-key-not-production-2026';
+const now=1796079600000;
+const project='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const user='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const org='org-fixture';
+const draft={status:'DRAFT_ONLY_NOT_RECORDED',organizationId:org,jobId:'job-1',projectId:project,approvalId:'approval-1',staffId:'founder',workDate:'2026-11-30',minutes:90,workReference:'work-1',rateId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',rateEffectiveFrom:'2026-11-30',rateMinor:7000,currency:'XCD',amountMinor:10500,sourceId:'tiquet-labour-'+createHash('sha256').update(JSON.stringify([org,'work-1'])).digest('hex')};
+const token=(p=draft,owner='owner-fixture',time=now)=>issueLabourReceipt(p,owner,key,time);
+const body=(receipt=token())=>({action:'linked-labour',currency:'XCD',evidence:'Reviewed actual work',receipt});
+function fixture({link={},prior=null,missing=false}={}){
+ const writes=[];let ended=false;
+ const l={organization_id:org,tiquet_job_id:'job-1',state:'in-planning',event_id:'approval-1',finance_owner_id:user,hub_user_id:'owner-fixture',data:{tiquet:{finance:{currency:'XCD',agreedValueMinor:20000}}},...link};
+ const tx={async query(sql,params=[]){if(sql==='BEGIN'||sql==='COMMIT'||sql==='ROLLBACK')return {rows:[]};if(sql.includes('FROM tiquet_planning_links'))return {rows:missing?[]:[l]};if(sql.startsWith('SELECT fingerprint'))return {rows:prior?[{fingerprint:prior}]:[]};if(sql.startsWith('INSERT INTO')){writes.push({sql,params});return {rows:[]};}throw Error('unexpected query');},release(){ended=true;}};
+ return {pool:{connect:async()=>tx},writes,ended:()=>ended};
+}
+const review=(f,b=body(),extra={})=>reviewProjectFinance(f.pool,{projectId:project,userId:user,body:b,labourReceiptSecret:key,now:()=>now,...extra});
+test('identical receipt contract against pinned independent Tiquet source',async()=>assert.equal(await readFile(new URL('../server/actual-labour-receipt.mjs',import.meta.url),'utf8'),await readFile(new URL('./fixtures/tiquet/actual-labour-receipt.mjs',import.meta.url),'utf8')));
+test('signed receipt verifies and cannot use a weak or absent key',()=>{const r=verifyLabourReceipt(token(),key,now);assert.equal(r.amountMinor,10500);assert.equal(r.ownerHubUserId,'owner-fixture');assert.equal(issueLabourReceipt(draft,'owner-fixture','',now),null);assert.throws(()=>verifyLabourReceipt(token(),'other-key'.repeat(8),now));});
+test('tampering, expiration, future issuance and amount manipulation denied',()=>{const t=token();assert.throws(()=>verifyLabourReceipt(t.slice(0,-1)+(t.endsWith('0')?'1':'0'),key,now));assert.throws(()=>verifyLabourReceipt(t,key,now+600001));assert.throws(()=>verifyLabourReceipt(token(draft,'owner-fixture',now+31000),key,now));assert.throws(()=>token({...draft,amountMinor:1}));});
+test('explicit owner review records exact cost and evidence in existing ledger',async()=>{const f=fixture();assert.deepEqual(await review(f),{recorded:true});assert.equal(f.writes.length,2);const p=f.writes[0].params;assert.equal(p[4],10500);const e=JSON.parse(p[6]);assert.equal(e.snapshot.rateMinor,7000);assert.equal(e.snapshot.minutes,90);assert.equal(e.snapshot.sourceId,draft.sourceId);assert.equal(f.ended(),true);});
+test('identical reissue replays without a second ledger entry; changed minutes conflict',async()=>{const f=fixture();await review(f);const prior=f.writes[0].params[5];const g=fixture({prior});await review(g,body(token(draft,'owner-fixture',now-1000)));assert.equal(g.writes.length,0);const changed=fixture({prior});await assert.rejects(review(changed,body(token({...draft,minutes:91,amountMinor:10617}))),{status:409});assert.equal(changed.writes.length,0);});
+test('foreign project, job, tenant, approval, mapped owner and missing owner denied',async()=>{for(const link of [{organization_id:'foreign'},{tiquet_job_id:'foreign'},{event_id:'foreign'},{hub_user_id:'foreign'},{finance_owner_id:'foreign'}]){const f=fixture({link});await assert.rejects(review(f),{status:403});assert.equal(f.writes.length,0);}const f=fixture({missing:true});await assert.rejects(review(f),{status:403});assert.equal(f.writes.length,0);const g=fixture();await assert.rejects(review(g,body(),{projectId:'dddddddd-dddd-4ddd-8ddd-dddddddddddd'}),{status:403});});
+test('closed, USD and unconfigured receipt path fail closed',async()=>{for(const [link,extra,status] of [[{state:'closed'},{},409],[{data:{tiquet:{finance:{currency:'USD',agreedValueMinor:20000}}}},{},409],[{},{labourReceiptSecret:''},403]]){const f=fixture({link});await assert.rejects(review(f,body(),extra),{status});assert.equal(f.writes.length,0);}});
+test('manual cost cannot claim the verified receipt namespace or override signed amount',()=>{assert.throws(()=>validateFinanceAction({action:'cost',currency:'XCD',evidence:'manual',amountMinor:1,category:'labour',sourceId:draft.sourceId}));assert.throws(()=>validateFinanceAction({...body(),amountMinor:1}));assert.equal(validateFinanceAction({action:'cost',currency:'XCD',evidence:'expense',amountMinor:1,category:'expenses',sourceId:'receipt-1'}).amountMinor,1);});

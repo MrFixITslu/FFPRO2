@@ -1,3 +1,7 @@
+import {reviewProjectFinance} from '../projectFinanceReview.js';
+import {recordCommercialStage} from '../tiquetCommercialStage.js';
+import {projectCostSummary} from '../tiquetProjectCosts.js';
+import {recordReservationMaterial} from '../posMaterialCosts.js';
 import {Router} from '../http.js';
 import rateLimit from 'express-rate-limit';
 import {requireAuth} from '../middleware/requireAuth.js';
@@ -38,4 +42,24 @@ planningGatewayRouter.post('/tiquet/planning/closed',gatewayLimiter,async(req,re
     });
     return res.json({ok:true,...result});
   }catch(error){return sendError(res,error)}
+});
+
+planningGatewayRouter.post('/tiquet/planning/material-cost',gatewayLimiter,async(req,res)=>{
+  if(!safePlanningSecret(req.get('X-Tiquet-Planning-Secret'),process.env.TIQUET_PLANNING_GATEWAY_SECRET))
+    return res.status(401).json({error:'Unauthorized planning gateway.'});
+  try{return res.json(await recordReservationMaterial(realPool,req.body));}catch(error){return sendError(res,error);}
+});
+planningUserRouter.get('/:id/cost-summary',requireAuth,async(req,res)=>{
+  try{return res.json(await projectCostSummary(realPool,req.params.id,req.user.id));}catch(error){return sendError(res,error);}
+});
+
+planningGatewayRouter.post('/tiquet/planning/commercial-stage',gatewayLimiter,async(req,res)=>{
+  if(!safePlanningSecret(req.get('X-Tiquet-Planning-Secret'),process.env.TIQUET_PLANNING_GATEWAY_SECRET))
+    return res.status(401).json({error:'Unauthorized planning gateway.'});
+  try{return res.json(await recordCommercialStage(realPool,req.body));}catch(error){return sendError(res,error);}
+});
+
+planningUserRouter.post('/:id/finance-review',requireAuth,async(req,res)=>{
+ try{return res.json(await reviewProjectFinance(realPool,{projectId:req.params.id,userId:req.user.id,body:req.body}));}
+ catch(error){return sendError(res,error);}
 });

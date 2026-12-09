@@ -196,6 +196,8 @@ export interface ProjectFile {
   version: number;
   lastModifiedBy: string;
   systemFileId?: string;
+  category?: string;
+  previousFileId?: string | null;
   downloadUrl?: string;
   viewUrl?: string;
 }
