@@ -19,7 +19,7 @@ router.post('/tiquet/planning/approved',limiter,async(req,res)=>{
   try{
     const event=parsePlanningApproval(req.body);
     if(event.commitment&&!await verifyCommercialCommitment("ffpro",{...event.commitment,providerOrganizationId:event.organizationId,
-      contractValueMinor:event.finance.agreedValueMinor,currency:event.finance.currency}))
+      contractValueMinor:event.finance.agreedValueMinor,currency:event.finance.currency,jobId:event.jobId}))
       throw new PlanningContractError("COMMITMENT_UNVERIFIED","Commercial commitment unavailable or terms changed.",503);
     const result=await createApprovedPlanningProject(realPool,event);
     res.status(result.duplicate?200:201).json({ok:true,...result});
