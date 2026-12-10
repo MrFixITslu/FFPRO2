@@ -1,3 +1,4 @@
+import {mayLeaveDrafts} from "./unsavedDraft";
 import { AccessibleDialog } from './components/AccessibleDialog';
 import { FinanceWorkspaceChrome, FinanceWorkspaceMenu, FINANCE_SECTIONS } from './components/FinanceWorkspaceChrome';
 import { readFinanceAppearance } from './utils/workspacePresentation';
@@ -1749,7 +1750,7 @@ const App: React.FC = () => {
             onShortcuts={() => setShowShortcutsModal(true)} username={currentUsername}/>}
 
           {showForm && (
-            <AccessibleDialog label="Transaction" onClose={()=>{setShowForm(false);setEditingTransaction(null);}}>
+            <AccessibleDialog label="Transaction" onClose={()=>{if(mayLeaveDrafts()){setShowForm(false);setEditingTransaction(null);}}}>
               <div className="w-full max-w-xl">
                 <TransactionForm 
                   initialData={editingTransaction || undefined}
@@ -1766,7 +1767,7 @@ const App: React.FC = () => {
           )}
 
           {pendingImportEdit?.transaction && (
-            <AccessibleDialog label="Review imported transaction" onClose={() => setPendingImportEdit(null)}>
+            <AccessibleDialog label="Review imported transaction" onClose={() => {if(mayLeaveDrafts())setPendingImportEdit(null);}}>
               <div className="w-full max-w-xl">
                 <TransactionForm
                   initialData={pendingImportEdit.transaction}

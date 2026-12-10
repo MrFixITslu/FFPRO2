@@ -1,3 +1,4 @@
+import {useUnsavedDraft,mayLeaveDrafts} from "../unsavedDraft";
 
 import React, { useState, useEffect } from 'react';
 import { CATEGORIES, Transaction, TransactionType, LineItem, BankConnection, CurrencyCode } from '../types';
@@ -51,6 +52,12 @@ const TransactionForm: React.FC<Props> = ({ onAdd, initialData, onCancel, bankCo
     }
   }, [initialData]);
 
+  const dirty=amount!==(initialData?.amount?.toString()||'')||category!==(initialData?.category||CATEGORIES[0])||
+    desc!==(initialData?.description||'')||notes!==(initialData?.notes||'')||type!==(initialData?.type||'expense')||
+    date!==(initialData?.date||new Date().toISOString().split('T')[0])||vendor!==(initialData?.vendor||'')||
+    institution!==(initialData?.institution||'Cash in Hand')||destinationInstitution!==(initialData?.destinationInstitution||'1st National Bank St. Lucia')||
+    JSON.stringify(lineItems)!==JSON.stringify(initialData?.lineItems||[]);
+  const clearDirty=useUnsavedDraft(dirty);
   const validate = () => {
     const newErrors: Record<string, string> = {};
     const amt = parseFloat(amount);
@@ -90,6 +97,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, initialData, onCancel, bankCo
       savingGoalId: initialData?.savingGoalId
     });
     
+    clearDirty();
     // Reset form
     if (!initialData) {
       setAmount('');
@@ -264,7 +272,7 @@ const TransactionForm: React.FC<Props> = ({ onAdd, initialData, onCancel, bankCo
         {onCancel && (
           <button
             type="button"
-            onClick={onCancel}
+            onClick={()=>{if(mayLeaveDrafts())onCancel();}}
             className="flex-1 py-4 bg-stone-100 text-stone-500 rounded-2xl font-black uppercase tracking-widest text-[11px] hover:bg-stone-200 transition active:scale-95"
           >
             Cancel
