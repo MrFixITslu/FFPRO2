@@ -174,7 +174,14 @@ async function bootstrap() {
       current.cookie.maxAge=30*60*1000;
 
       await new Promise<void>((resolve,reject)=>req.session.save((err:any)=>err?reject(err):resolve()));
-      return res.redirect(302,'/');
+      let destination='/';
+      const record=hubSession.recordId;
+      if(bindingEnabled && realPool && typeof record==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(record)){
+        const result=await realPool.query("SELECT p.id FROM projects p JOIN project_members m ON m.project_id=p.id JOIN users o ON o.id=p.owner_id WHERE p.id=$1 AND m.user_id=$2 AND m.role IN ('owner','editor','viewer') AND o.hub_organization_id=$3 AND o.hub_user_id IS NOT NULL",[record,user.id,hubSession.organization.id]);
+        if(result.rows.length===1)destination='/?'+new URLSearchParams({tab:'events',project:record}).toString();
+      }
+      res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');
+      return res.redirect(302,destination);
     } catch(error:any) {
       console.warn('[V79 Hub] FFPRO launch denied:', error?.message || error);
       const target=new URL(hubPublicUrl());
