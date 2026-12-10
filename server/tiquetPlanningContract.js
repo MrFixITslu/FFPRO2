@@ -36,7 +36,7 @@ export function parsePlanningApproval(body) {
       !Number.isFinite(time) || Math.abs(Date.now()-time) > 365*86400000)
     throw new PlanningContractError('INVALID', 'Invalid approval.');
   let finance;
-  if (body.version === 2) {
+  if ([2,3].includes(body.version)) {
     const f = body.finance;
     const validMinor = n => Number.isSafeInteger(n) && n >= 0;
     if (!f || !['XCD','USD'].includes(f.currency) || !validMinor(f.agreedValueMinor) ||
@@ -51,11 +51,21 @@ export function parsePlanningApproval(body) {
   } else if (body.version !== undefined || body.finance !== undefined) {
     throw new PlanningContractError('INVALID_VERSION','Unsupported approval version.');
   }
+  let commitment;
+  if(body.version===3){
+    const c=body.commitment;
+    if(!c||Object.keys(c).sort().join(",")!=="commitmentDigest,commitmentId,customerOrganizationId,eventId"||
+      !/^[a-f0-9-]{36}$/i.test(c.commitmentId||"")||c.eventId!=="v79-crm-"+c.commitmentId||! /^[a-f0-9]{64}$/.test(c.commitmentDigest||"")||
+      !/^[A-Za-z0-9._:-]{8,180}$/.test(c.customerOrganizationId||"")||c.customerOrganizationId===organizationId||finance.currency!=="XCD")
+      throw new PlanningContractError("INVALID_COMMITMENT","Exact commercial commitment required.");
+    commitment={commitmentId:c.commitmentId,commitmentDigest:c.commitmentDigest,customerOrganizationId:c.customerOrganizationId,eventId:c.eventId};
+  }else if(body.commitment!==undefined)throw new PlanningContractError("INVALID_COMMITMENT","Unexpected commitment data.");
   const identity=[organizationId, jobId, ticketNumber, customerName, eventId];
   if(finance) identity.push(2,jobTitle,new Date(time).toISOString(),finance);
+  if(commitment)identity.push(3,commitment);
   const fingerprint = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
   return { organizationId, jobId, ticketNumber, customerName, jobTitle, eventId,
-    approvedAt: new Date(time).toISOString(), fingerprint, ...(finance?{finance}:{}) };
+    approvedAt: new Date(time).toISOString(), fingerprint, ...(finance?{finance}:{}),...(commitment?{commitment}:{}) };
 }
 
 export function buildTiquetServiceProject(event) {

@@ -1,3 +1,4 @@
+import {verifyCommercialCommitment} from "../commercialCommitmentBridge.js";
 import { Router } from '../http.js';
 import rateLimit from 'express-rate-limit';
 import { realPool } from '../db.js';
@@ -17,6 +18,9 @@ router.post('/tiquet/planning/approved',limiter,async(req,res)=>{
     return res.status(503).json({error:'Planning gateway requires PostgreSQL.'});
   try{
     const event=parsePlanningApproval(req.body);
+    if(event.commitment&&!await verifyCommercialCommitment("ffpro",{...event.commitment,providerOrganizationId:event.organizationId,
+      contractValueMinor:event.finance.agreedValueMinor,currency:event.finance.currency}))
+      throw new PlanningContractError("COMMITMENT_UNVERIFIED","Commercial commitment unavailable or terms changed.",503);
     const result=await createApprovedPlanningProject(realPool,event);
     res.status(result.duplicate?200:201).json({ok:true,...result});
   }catch(err){
