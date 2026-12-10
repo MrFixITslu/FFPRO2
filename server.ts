@@ -102,7 +102,7 @@ async function bootstrap() {
     } catch { res.status(503).json({ ok: false }); }
   });
   app.post('/api/platform/pos/job-cost', express.raw({type:'application/json',limit:'32kb'}),createMaterialReceiver({pool:realPool}));
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '5mb', verify: (req:any,_res,body)=>{ if(req.originalUrl==='/api/platform/workspace-search')req.rawBody=Buffer.from(body); } }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   const PgStore = connectPgSimple(session);
   app.use(session({
