@@ -1,3 +1,4 @@
+import {installFinanceRetail} from './server/retail/pos-retail-receiver-http-20261211.mjs';
 import {createMaterialReceiver} from './server/posMaterialCosts.js';
 import {jobFinancialsRouter} from './server/routes/jobFinancials.js';
 import { createHubEntitlementChecker } from "./server/hubEntitlementRevalidation.js";
@@ -52,6 +53,7 @@ async function bootstrap() {
   // This PostgreSQL-only integration schema is created before accepting gateway traffic.
   if (realPool) await initializeIntegrationSchema(realPool, initTiquetPlanningSchema, ensureBusinessVaultSchema);
   await initSecuritySchema();
+  const retailFinance=await installFinanceRetail({pool:realPool,checkEntitlement:process.env.V79_FFPRO_RETAIL_ENABLED==='1'&&process.env.V79_ENTITLEMENT_RECHECK_ENABLED==='1'?createHubEntitlementChecker({product:'ffpro',hubUrl:process.env.V79_HUB_INTERNAL_URL,secret:process.env.V79_FFPRO_LAUNCH_SECRET}):null});
   if(process.env.V79_DASHBOARD_EVENTS_ENABLED==='1'&&!realPool)throw Error('Dashboard events require PostgreSQL');
   const dashboardProducer=realPool?await startPgDashboard('ffpro',poolAdapter(realPool)):undefined;
   await initPush();
@@ -102,6 +104,7 @@ async function bootstrap() {
     } catch { res.status(503).json({ ok: false }); }
   });
   app.post('/api/platform/pos/job-cost', express.raw({type:'application/json',limit:'32kb'}),createMaterialReceiver({pool:realPool}));
+  if(retailFinance)app.post('/api/platform/pos/retail-finance',express.raw({type:'application/json',limit:'64kb'}),retailFinance);
   app.use(express.json({ limit: '5mb', verify: (req:any,_res,body)=>{ if(req.originalUrl==='/api/platform/workspace-search')req.rawBody=Buffer.from(body); } }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   const PgStore = connectPgSimple(session);
