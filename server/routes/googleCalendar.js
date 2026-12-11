@@ -22,6 +22,10 @@ router.use(calendarRateLimiter);
  * Verifies that the authenticated user strictly matches the authorized email (case-insensitive).
  */
 function requireAuthorizedAccount(req, res, next) {
+  const expectedUser=req.get('x-v79-expected-user');
+  if((expectedUser!==undefined&&expectedUser!==String(req.user?.id))||
+     (['POST','DELETE'].includes(req.method)&&!expectedUser))
+    return res.status(409).json({error:'Calendar account changed. Reopen the current workspace.',code:'ACCOUNT_MISMATCH'});
   const userEmail = (req.user?.email || '').trim().toLowerCase();
   if (userEmail) {
     return next();

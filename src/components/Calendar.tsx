@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 interface Props {
+  userId:string;
   events: BudgetEvent[];
   calendarItems: CalendarItem[];
   transactions: Transaction[];
@@ -25,7 +26,7 @@ interface Props {
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
 const Calendar: React.FC<Props> = ({ 
-  events, 
+  userId,events,
   calendarItems, 
   transactions, 
   recurringExpenses, 
@@ -72,7 +73,7 @@ const Calendar: React.FC<Props> = ({
   // Check Google Calendar connection status on mount & listen to updates
   useEffect(() => {
     let isMounted = true;
-    googleCalendarService.getStatus().then(status => {
+    googleCalendarService.getStatus(userId).then(status => {
       if (isMounted) {
         setGcalStatus(status);
         if (status.connected && status.hasCalendarScope === false) {
@@ -95,7 +96,7 @@ const Calendar: React.FC<Props> = ({
       isMounted = false;
       unsubscribe();
     };
-  }, []);
+  }, [userId]);
 
   // Sync Google Calendar Events into App Calendar
   const handleSyncGoogleCalendar = useCallback(async (isAuto = false) => {
@@ -103,7 +104,7 @@ const Calendar: React.FC<Props> = ({
     if (!isAuto) setSyncFeedback(null);
 
     try {
-      const res = await googleCalendarService.fetchEvents();
+      const res = await googleCalendarService.fetchEvents(undefined,undefined,undefined,userId);
       if (res && Array.isArray(res.events)) {
         const incomingGcalEvents = res.events;
         
@@ -137,7 +138,7 @@ const Calendar: React.FC<Props> = ({
     } finally {
       setIsSyncing(false);
     }
-  }, [calendarItems, onUpdateItems]);
+  }, [calendarItems, onUpdateItems,userId]);
 
   // Virtual Recurring Logic: Expand items deterministically into specific month occurrences
   const expandedCalendarItems = useMemo(() => {
@@ -206,7 +207,7 @@ const Calendar: React.FC<Props> = ({
     let htmlLink: string | undefined = editingItem?.htmlLink;
     let isGoogleCalendar = editingItem?.isGoogleCalendar || false;
 
-    if (syncToGoogle && gcalStatus?.connected) {
+    if (syncToGoogle && !editingItem && gcalStatus?.connected && gcalStatus.hasCalendarWriteScope && userId) {
       setCreatingInGoogle(true);
       try {
         const res = await googleCalendarService.createEvent({
@@ -216,7 +217,7 @@ const Calendar: React.FC<Props> = ({
           description: description || undefined,
           location: location || undefined,
           addMeet,
-        });
+        },userId);
         if (res.ok && res.event) {
           googleEventId = res.event.googleEventId || res.event.id;
           hangoutLink = res.event.hangoutLink;
@@ -263,10 +264,12 @@ const Calendar: React.FC<Props> = ({
   const handleDeleteItem = async (id: string, googleEventId?: string) => {
     const originalId = getBaseId(id);
     if (googleEventId) {
+      if(!userId||!gcalStatus?.hasCalendarWriteScope){alert('Google Calendar write permission is required. Nothing was deleted.');return;}
+      if(!window.confirm('Delete this event from Google Calendar as well? This changes the original event.'))return;
       try {
-        await googleCalendarService.deleteEvent(googleEventId);
-      } catch (e) {
-        console.warn('Could not delete from Google Calendar server-side:', e);
+        if(!await googleCalendarService.deleteEvent(googleEventId,userId)){alert('Google Calendar deletion could not be verified. Nothing was removed locally.');return;}
+      } catch {
+        alert('Google Calendar deletion could not be verified. Reconcile the original event before retrying.');return;
       }
     }
     onUpdateItems(calendarItems.filter(item => item.id !== id && item.id !== originalId && (!googleEventId || item.googleEventId !== googleEventId)));
@@ -1035,10 +1038,10 @@ const Calendar: React.FC<Props> = ({
                 </div>
 
                 {/* Google Calendar Sync Options */}
-                {gcalStatus?.connected && !editingItem && (
+                {gcalStatus?.connected && gcalStatus.hasCalendarWriteScope && !editingItem && (
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
                     <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-blue-900">
-                      <input type="checkbox" name="syncToGoogle" defaultChecked className="rounded text-blue-600 focus:ring-blue-500" />
+                      <input type="checkbox" name="syncToGoogle" className="rounded text-blue-600 focus:ring-blue-500" />
                       <span>Sync event to Google Calendar ({gcalStatus.userEmail || 'Connected'})</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-blue-800 pl-5">

@@ -691,7 +691,9 @@ const App: React.FC = () => {
     allEventsForSummary
   );
 
-  useGoogleCalendarSync(calendarItems, setCalendarItems, authUser?.email);
+  const calendarScopeId=cloudLoaded&&loadedAccountId===authUser?.id?authUser?.id:null;
+  const calendarScopeRef=useRef(calendarScopeId);calendarScopeRef.current=calendarScopeId;
+  useGoogleCalendarSync(calendarItems,setCalendarItems,calendarScopeId,calendarScopeId?authUser?.email:null);
 
   const { unreadCount, badgeLabel, breakdown } = useNotificationBadge(
     allEventsForSummary,
@@ -1582,13 +1584,13 @@ const App: React.FC = () => {
             )}
 
             {activeTab === 'calendar' && (
-              <Calendar 
+              <Calendar key={calendarScopeId||'unloaded'} userId={calendarScopeId||''}
                 events={allEventsForSummary}
                 calendarItems={calendarItems}
                 transactions={transactions}
                 recurringExpenses={recurringExpenses}
                 recurringIncomes={recurringIncomes}
-                onUpdateItems={handleUpdateCalendarItems}
+                onUpdateItems={items=>{if(calendarScopeId&&calendarScopeRef.current===calendarScopeId)handleUpdateCalendarItems(items);}}
                 onToggleTaskCompletion={(eventId, taskId) => {
                   setEvents(prev => prev.map(ev => {
                     if (ev.id === eventId) {
