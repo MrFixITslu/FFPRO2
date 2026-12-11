@@ -1,6 +1,9 @@
 import { Router } from "../http.js";
 import crypto from "node:crypto";
-import { pool,realPool } from "../db.js";
+import { pool,realPool,hasPostgres } from "../db.js";
+import { createWorkspaceSearch } from "../workspace-search.mjs";
+import { createHubEntitlementChecker } from "../hubEntitlementRevalidation.js";
+import { createFinanceSessionStatusChecker } from "../hubSessionStatus.js";
 import {listPlanningSharedFiles,getApprovedPlanningFile} from "../tiquetPlanningSharedFiles.js";
 import { decryptForUser } from "../crypto.js";
 import {commercialPortfolio} from '../commercialPortfolio.js';
@@ -26,6 +29,14 @@ function safeEqualHex(a, b) {
   }
 }
 
+// Independent read-only search key; never fall back to provisioning credentials.
+const searchEnabled=hasPostgres&&process.env.V79_FFPRO_SESSION_BINDING_ENABLED==="1"&&process.env.V79_ENTITLEMENT_RECHECK_ENABLED==="1"&&
+  String(process.env.V79_FFPRO_WORKSPACE_SEARCH_SECRET||"").length>=32;
+router.post("/workspace-search",createWorkspaceSearch({
+  db:realPool,secret:String(process.env.V79_FFPRO_WORKSPACE_SEARCH_SECRET||""),
+  checkEntitlement:searchEnabled?createHubEntitlementChecker({product:"ffpro",hubUrl:process.env.V79_HUB_INTERNAL_URL,secret:process.env.V79_FFPRO_LAUNCH_SECRET}):null,
+  checkSession:searchEnabled?createFinanceSessionStatusChecker({hubUrl:process.env.V79_HUB_INTERNAL_URL,secret:process.env.V79_FFPRO_LAUNCH_SECRET}):null
+}));
 router.use((req, res, next) => {
   const secret = String(process.env.V79_PLATFORM_SHARED_SECRET || "");
   const timestamp = req.get("x-v79-timestamp");

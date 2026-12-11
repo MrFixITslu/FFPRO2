@@ -1,15 +1,20 @@
-FROM node:22-slim AS builder
+ARG NODE_BASE=node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+FROM ${NODE_BASE} AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM ${NODE_BASE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++ fontconfig ttf-dejavu && \
+    npm ci --omit=dev --no-audit --no-fund && npm cache clean --force && \
+    rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v1.22.22 && \
+    rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg && \
+    test ! -d node_modules/vite && test ! -d node_modules/esbuild
 COPY --from=builder --chown=node:node /app/dist ./dist
 COPY --from=builder --chown=node:node /app/build ./build
 RUN mkdir -p /app/data && chown node:node /app/data

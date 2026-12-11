@@ -29,6 +29,8 @@ export async function initTiquetPlanningSchema(pool) {
     "CONSTRAINT chk_tiquet_callback_status CHECK (status IN ('pending','sending','retry','sent','permanent'))"+
     ');'
   );
+  await pool.query("ALTER TABLE tiquet_planning_links ADD COLUMN IF NOT EXISTS commitment_id TEXT, ADD COLUMN IF NOT EXISTS commitment_digest TEXT, ADD COLUMN IF NOT EXISTS customer_organization_id TEXT, ADD COLUMN IF NOT EXISTS commitment_event_id TEXT");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS tiquet_planning_commitment_unique ON tiquet_planning_links(commitment_id) WHERE commitment_id IS NOT NULL");
   await ensurePlanningFileGrantsSchema(pool);
   await initProjectCosts(pool);
   await initCommercialStage(pool);
@@ -71,6 +73,8 @@ export async function createApprovedPlanningProject(pool, event) {
       '(organization_id,tiquet_job_id,event_id,fingerprint,project_id,finance_owner_id,state)'+
       " VALUES($1,$2,$3,$4,$5,$6,'in-planning')",
       [event.organizationId,event.jobId,event.eventId,event.fingerprint,project.id,owner.id]);
+    if(event.commitment)await client.query("UPDATE tiquet_planning_links SET commitment_id=$2,commitment_digest=$3,customer_organization_id=$4,commitment_event_id=$5 WHERE project_id=$1",
+      [project.id,event.commitment.commitmentId,event.commitment.commitmentDigest,event.commitment.customerOrganizationId,event.commitment.eventId]);
     // Durable, non-customer-identifying event for the existing signed Hub bridge.
     // Delivery remains subject to existing service configuration and tenant checks.
     const at=new Date().toISOString();
