@@ -1,4 +1,5 @@
 import { calendarTimes, calendarPages } from '../calendarTime.js';
+import {verifyCalendarAccount} from '../calendarAccount.js';
 import { Router } from '../http.js';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -21,6 +22,10 @@ router.use(calendarRateLimiter);
  * Verifies that the authenticated user strictly matches the authorized email (case-insensitive).
  */
 function requireAuthorizedAccount(req, res, next) {
+  const expectedUser=req.get('x-v79-expected-user');
+  if((expectedUser!==undefined&&expectedUser!==String(req.user?.id))||
+     (['POST','DELETE'].includes(req.method)&&!expectedUser))
+    return res.status(409).json({error:'Calendar account changed. Reopen the current workspace.',code:'ACCOUNT_MISMATCH'});
   const userEmail = (req.user?.email || '').trim().toLowerCase();
   if (userEmail) {
     return next();
@@ -45,33 +50,15 @@ router.get('/status', requireAuthorizedAccount, async (req, res) => {
   }
 
   try {
-    const tokenInfoRes = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
-    if (!tokenInfoRes.ok) {
-      return res.json({
-        connected: false,
-        userEmail: req.user?.email,
-        authorized: true,
-        reason: 'token_expired',
-      });
-    }
-
-    const tokenInfo = await tokenInfoRes.json();
-    const tokenScope = tokenInfo.scope || '';
-    const hasCalendarScope = tokenScope.split(' ').some(scope => ['calendar', 'calendar.events', 'calendar.readonly', 'calendar.events.readonly'].some(name => scope === `https://www.googleapis.com/auth/${name}`));
-
-    return res.json({
-      connected: true,
-      hasCalendarScope,
-      userEmail: req.user?.email,
-      authorized: true,
-    });
+    const verified=await verifyCalendarAccount(accessToken,req.user.email);
+    return res.json({connected:true,hasCalendarScope:true,hasCalendarWriteScope:verified.canWrite,userEmail:req.user.email,authorized:true});
   } catch (err) {
     console.warn('[google-calendar] Status check error:', err?.message);
     return res.json({
       connected: false,
       userEmail: req.user?.email,
       authorized: true,
-      reason: err?.message,
+      reason: err?.code || 'TOKEN_UNAVAILABLE',
     });
   }
 });
@@ -92,36 +79,7 @@ router.get('/events', requireAuthorizedAccount, async (req, res) => {
   }
 
   try {
-    // 1. Verify token with Google TokenInfo
-    const tokenInfoRes = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
-    if (!tokenInfoRes.ok) {
-      return res.status(401).json({
-        error: 'Google access token expired or revoked. Please log in with Google again.',
-        code: 'TOKEN_EXPIRED',
-      });
-    }
-
-    const tokenInfo = await tokenInfoRes.json();
-    const tokenEmail = (tokenInfo.email || '').toLowerCase();
-
-    // Verify token identity belongs to the signed-in account
-    if (tokenEmail !== String(req.user.email).toLowerCase()) {
-      return res.status(403).json({
-        error: `Google token must belong to ${req.user.email}.`,
-        code: 'ACCOUNT_MISMATCH',
-      });
-    }
-
-    const tokenScope = tokenInfo.scope || '';
-    const hasCalendarScope = tokenScope.split(' ').some(scope => ['calendar', 'calendar.events', 'calendar.readonly', 'calendar.events.readonly'].some(name => scope === `https://www.googleapis.com/auth/${name}`));
-
-    if (!hasCalendarScope) {
-      return res.status(403).json({
-        error: 'Google Calendar permissions required. Please re-authenticate with Google to grant Calendar access.',
-        code: 'INSUFFICIENT_SCOPES',
-        authUrl: '/api/auth/google',
-      });
-    }
+    await verifyCalendarAccount(accessToken,req.user.email);
 
     // 2. Fetch primary calendar events from Google Calendar API
     // Default time range: 30 days in the past to 180 days in the future
@@ -241,7 +199,7 @@ router.get('/events', requireAuthorizedAccount, async (req, res) => {
       account: req.user.email,
     });
   } catch (err) {
-    console.error('[google-calendar] Sync handler error:', err);
+    console.error('[google-calendar] Sync handler error:', err?.code||err?.name);
     return res.status(err.status || 502).json({ error: err.message || 'Calendar sync failed.', code: err.code });
   }
 });
@@ -256,9 +214,10 @@ router.get('/notifications', requireAuthorizedAccount, async (req, res) => {
   try {
     const accessToken = await getValidGoogleAccessToken(req.user.id);
     if (!accessToken) {
-      return res.json({ ok: true, events: [], totalUpcoming: 0 });
+      return res.status(401).json({ok:false,error:'Reconnect your Google account.',code:'AUTH_REQUIRED'});
     }
 
+    await verifyCalendarAccount(accessToken,req.user.email);
     const nowIso = new Date().toISOString();
     const maxFutureIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
     const calUrl = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
@@ -334,7 +293,7 @@ router.get('/notifications', requireAuthorizedAccount, async (req, res) => {
       syncTime: new Date().toISOString(),
     });
   } catch (err) {
-    console.error('[google-calendar] Notifications handler error:', err);
+    console.error('[google-calendar] Notifications handler error:', err?.code||err?.name);
     return res.status(err.status || 502).json({ ok: false, error: 'Calendar notifications could not be refreshed.' });
   }
 });
@@ -353,6 +312,7 @@ router.post('/events', requireAuthorizedAccount, async (req, res) => {
       });
     }
 
+    await verifyCalendarAccount(accessToken,req.user.email,{write:true});
     const { title, date, startTime, endTime, description, location, addMeet } = req.body || {};
     if (!title || !date) {
       return res.status(400).json({ error: 'Title and date are required.' });
@@ -385,6 +345,7 @@ router.post('/events', requireAuthorizedAccount, async (req, res) => {
 
     const googleRes = await fetch(calUrl.toString(), {
       method: 'POST',
+      redirect:'error',signal:AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -426,7 +387,7 @@ router.post('/events', requireAuthorizedAccount, async (req, res) => {
       event: formattedItem,
     });
   } catch (err) {
-    console.error('[google-calendar] Create event error:', err);
+    console.error('[google-calendar] Create event error:', err?.code||err?.name);
     return res.status(err.status || 502).json({ error: err.status===400 ? err.message : 'Failed to create calendar event. Reconnect Google if write access has not been granted.' });
   }
 });
@@ -442,11 +403,13 @@ router.delete('/events/:id', requireAuthorizedAccount, async (req, res) => {
       return res.status(401).json({ error: 'Auth required.', code: 'AUTH_REQUIRED' });
     }
 
+    await verifyCalendarAccount(accessToken,req.user.email,{write:true});
     const eventId = req.params.id.replace(/^gcal-/, '');
     const calUrl = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`;
 
     const googleRes = await fetch(calUrl, {
       method: 'DELETE',
+      redirect:'error',signal:AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -461,8 +424,8 @@ router.delete('/events/:id', requireAuthorizedAccount, async (req, res) => {
 
     return res.json({ ok: true, deletedId: req.params.id });
   } catch (err) {
-    console.error('[google-calendar] Delete event error:', err);
-    return res.status(500).json({ error: 'Failed to delete calendar event.' });
+    console.error('[google-calendar] Delete event error:', err?.code||err?.name);
+    return res.status(err.status||502).json({error:err.code?err.message:'Failed to delete calendar event.',code:err.code});
   }
 });
 

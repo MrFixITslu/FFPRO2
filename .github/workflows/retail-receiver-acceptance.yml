@@ -1,0 +1,22 @@
+name: Retail receiver scoped acceptance
+on:
+  push:
+    branches: [review/pos-retail-receiver-integration-20261211]
+    paths: ['.github/workflows/retail-receiver-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/pos-retail-*.test.mjs
+      - run: npm run lint
+      - run: npm run build

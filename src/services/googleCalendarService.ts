@@ -5,6 +5,7 @@ const BASE = '/api/calendar';
 export interface GoogleCalendarStatus {
   connected: boolean;
   hasCalendarScope?: boolean;
+  hasCalendarWriteScope?: boolean;
   userEmail?: string;
   authorized?: boolean;
   reason?: string;
@@ -56,11 +57,11 @@ export const googleCalendarService = {
   /**
    * Check connection status and whether user has granted Google Calendar scope
    */
-  async getStatus(): Promise<GoogleCalendarStatus> {
+  async getStatus(userId?:string,signal?:AbortSignal): Promise<GoogleCalendarStatus> {
     try {
       const res = await fetch(`${BASE}/status`, {
         credentials: 'include',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...(userId?{'x-v79-expected-user':userId}:{}) },signal,cache:'no-store',
       });
       if (!res.ok) {
         return { connected: false, authorized: false };
@@ -75,7 +76,7 @@ export const googleCalendarService = {
   /**
    * Fetches Google Calendar events.
    */
-  async fetchEvents(timeMin?: string, timeMax?: string, updatedMin?: string): Promise<GoogleCalendarSyncResponse> {
+  async fetchEvents(timeMin?: string, timeMax?: string, updatedMin?: string,userId?:string,signal?:AbortSignal): Promise<GoogleCalendarSyncResponse> {
     const params = new URLSearchParams();
     if (timeMin) params.set('timeMin', timeMin);
     if (timeMax) params.set('timeMax', timeMax);
@@ -85,7 +86,7 @@ export const googleCalendarService = {
     const url = `${BASE}/events${params.toString() ? `?${params.toString()}` : ''}`;
     const res = await fetch(url, {
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json',...(userId?{'x-v79-expected-user':userId}:{}) },signal,cache:'no-store',
     });
 
     const data = await res.json().catch(() => ({}));
@@ -96,6 +97,7 @@ export const googleCalendarService = {
       throw error;
     }
 
+    if(signal?.aborted)throw new Error('Calendar request cancelled');
     if (data.events && Array.isArray(data.events)) {
       this.notifyListeners(data.events, data.syncTime || new Date().toISOString());
     }
@@ -106,13 +108,13 @@ export const googleCalendarService = {
   /**
    * Create a new event directly in Google Calendar (with optional Google Meet video link)
    */
-  async createEvent(payload: CreateCalendarEventPayload): Promise<{ ok: boolean; event: CalendarItem }> {
+  async createEvent(payload: CreateCalendarEventPayload,userId:string): Promise<{ ok: boolean; event: CalendarItem }> {
     const res = await fetch(`${BASE}/events`, {
       method: 'POST',
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Accept: 'application/json',
+        Accept: 'application/json','x-v79-expected-user':userId,
       },
       body: JSON.stringify({ ...payload, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     });
@@ -130,11 +132,11 @@ export const googleCalendarService = {
   /**
    * Delete an event from Google Calendar
    */
-  async deleteEvent(eventId: string): Promise<boolean> {
+  async deleteEvent(eventId: string,userId:string): Promise<boolean> {
     const res = await fetch(`${BASE}/events/${encodeURIComponent(eventId)}`, {
       method: 'DELETE',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json','x-v79-expected-user':userId },
     });
 
     return res.ok;

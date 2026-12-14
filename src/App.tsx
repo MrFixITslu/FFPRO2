@@ -1,3 +1,7 @@
+import {mayLeaveDrafts} from "./unsavedDraft";
+const nativeProjectTabs=new Set<string>(['dashboard','grants','ledger','tasks','vault','team','contacts','log','trip_planner','startup_planner','chat']);
+function nativeProjectTab(value:unknown):ProjectTab{return typeof value==='string'&&nativeProjectTabs.has(value)?value as ProjectTab:'dashboard';}
+function nativeRecordId(value:unknown):string|null{return typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value)?value:null;}
 import { AccessibleDialog } from './components/AccessibleDialog';
 import { FinanceWorkspaceChrome, FinanceWorkspaceMenu, FINANCE_SECTIONS } from './components/FinanceWorkspaceChrome';
 import { readFinanceAppearance } from './utils/workspacePresentation';
@@ -198,21 +202,21 @@ const App: React.FC = () => {
   const [navSelectedEventId, setNavSelectedEventId] = useState<string | null>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return params.get('project') || null;
+      return params.get('tab')==='events'?nativeRecordId(params.get('project')):null;
     } catch (e) {}
     return null;
   });
   const [navProjectTab, setNavProjectTab] = useState<ProjectTab>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return (params.get('subtab') as ProjectTab) || 'dashboard';
+      return params.get('tab')==='events'?nativeProjectTab(params.get('subtab')):'dashboard';
     } catch (e) {}
     return 'dashboard';
   });
   const [navSelectedTaskId, setNavSelectedTaskId] = useState<string | null>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return params.get('task') || null;
+      return params.get('tab')==='events'&&params.get('subtab')==='tasks'?nativeRecordId(params.get('task')):null;
     } catch (e) {}
     return null;
   });
@@ -275,6 +279,7 @@ const App: React.FC = () => {
       replace?: boolean;
     }
   ) => {
+    if(!mayLeaveDrafts())return;
     setActiveTab(tab);
     if (options?.projectId !== undefined) {
       setNavSelectedEventId(options.projectId);
@@ -298,6 +303,7 @@ const App: React.FC = () => {
   }, [navSelectedEventId, navProjectTab, navSelectedTaskId, updateBrowserHistory]);
 
   const handleSelectEvent = useCallback((eventId: string | null) => {
+    if(!mayLeaveDrafts())return;
     setNavSelectedEventId(eventId);
     if (!eventId) {
       setNavSelectedTaskId(null);
@@ -306,6 +312,7 @@ const App: React.FC = () => {
   }, [navProjectTab, updateBrowserHistory]);
 
   const handleSelectProjectTab = useCallback((subtab: ProjectTab) => {
+    if(!mayLeaveDrafts())return;
     setNavProjectTab(subtab);
     updateBrowserHistory('events', navSelectedEventId, subtab, navSelectedTaskId, false);
   }, [navSelectedEventId, navSelectedTaskId, updateBrowserHistory]);
@@ -331,18 +338,22 @@ const App: React.FC = () => {
 
   // Listen for browser Back and Forward arrow events (popstate)
   useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
+    const handlePopState = () => {
+      if(!isAuthenticated)return;
+      if(!mayLeaveDrafts()){
+        updateBrowserHistory(activeTab,navSelectedEventId,navProjectTab,navSelectedTaskId,true);
+        return;
+      }
       isPoppingState.current = true;
       try {
-        const state = event.state;
         const params = new URLSearchParams(window.location.search);
         const urlTab = params.get('tab');
         const validTabs: AppTab[] = ['dashboard', 'calendar', 'events', 'projections', 'funding'];
 
-        const targetTab = state?.tab || (validTabs.includes(urlTab as AppTab) ? (urlTab as AppTab) : 'dashboard');
-        const targetProject = state?.projectId !== undefined ? state.projectId : (params.get('project') || null);
-        const targetSubtab = state?.subtab !== undefined ? (state.subtab as ProjectTab) : ((params.get('subtab') as ProjectTab) || 'dashboard');
-        const targetTask = state?.taskId !== undefined ? state.taskId : (params.get('task') || null);
+        const targetTab=validTabs.includes(urlTab as AppTab)?urlTab as AppTab:'dashboard';
+        const targetProject=targetTab==='events'?nativeRecordId(params.get('project')):null;
+        const targetSubtab=targetProject?nativeProjectTab(params.get('subtab')):'dashboard';
+        const targetTask=targetProject&&targetSubtab==='tasks'?nativeRecordId(params.get('task')):null;
 
         setActiveTab(targetTab);
         setNavSelectedEventId(targetProject);
@@ -357,7 +368,7 @@ const App: React.FC = () => {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [isAuthenticated,activeTab,navSelectedEventId,navProjectTab,navSelectedTaskId,updateBrowserHistory]);
   const [inviteToken, setInviteToken] = useState<string | null>(() => {
     const match = window.location.pathname.match(/^\/invite\/([^/]+)\/?$/);
     const token = match ? match[1] : sessionStorage.getItem('ffpro_pending_invite');
@@ -680,7 +691,9 @@ const App: React.FC = () => {
     allEventsForSummary
   );
 
-  useGoogleCalendarSync(calendarItems, setCalendarItems, authUser?.email);
+  const calendarScopeId=cloudLoaded&&loadedAccountId===authUser?.id?authUser?.id:null;
+  const calendarScopeRef=useRef(calendarScopeId);calendarScopeRef.current=calendarScopeId;
+  useGoogleCalendarSync(calendarItems,setCalendarItems,calendarScopeId,calendarScopeId?authUser?.email:null);
 
   const { unreadCount, badgeLabel, breakdown } = useNotificationBadge(
     allEventsForSummary,
@@ -1571,13 +1584,13 @@ const App: React.FC = () => {
             )}
 
             {activeTab === 'calendar' && (
-              <Calendar 
+              <Calendar key={calendarScopeId||'unloaded'} userId={calendarScopeId||''}
                 events={allEventsForSummary}
                 calendarItems={calendarItems}
                 transactions={transactions}
                 recurringExpenses={recurringExpenses}
                 recurringIncomes={recurringIncomes}
-                onUpdateItems={handleUpdateCalendarItems}
+                onUpdateItems={items=>{if(calendarScopeId&&calendarScopeRef.current===calendarScopeId)handleUpdateCalendarItems(items);}}
                 onToggleTaskCompletion={(eventId, taskId) => {
                   setEvents(prev => prev.map(ev => {
                     if (ev.id === eventId) {
@@ -1749,7 +1762,7 @@ const App: React.FC = () => {
             onShortcuts={() => setShowShortcutsModal(true)} username={currentUsername}/>}
 
           {showForm && (
-            <AccessibleDialog label="Transaction" onClose={()=>{setShowForm(false);setEditingTransaction(null);}}>
+            <AccessibleDialog label="Transaction" onClose={()=>{if(mayLeaveDrafts()){setShowForm(false);setEditingTransaction(null);}}}>
               <div className="w-full max-w-xl">
                 <TransactionForm 
                   initialData={editingTransaction || undefined}
@@ -1766,7 +1779,7 @@ const App: React.FC = () => {
           )}
 
           {pendingImportEdit?.transaction && (
-            <AccessibleDialog label="Review imported transaction" onClose={() => setPendingImportEdit(null)}>
+            <AccessibleDialog label="Review imported transaction" onClose={() => {if(mayLeaveDrafts())setPendingImportEdit(null);}}>
               <div className="w-full max-w-xl">
                 <TransactionForm
                   initialData={pendingImportEdit.transaction}
