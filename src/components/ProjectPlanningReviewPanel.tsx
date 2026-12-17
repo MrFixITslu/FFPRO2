@@ -63,6 +63,20 @@ export function ProjectPlanningReviewPanel({event,onRefresh}:Props){
           </p>
         </div>
       </div>
+      {link.financeReviewStatus==='review_required'&&(
+        <div role="alert" className="mt-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">
+          <p className="font-semibold">Tiquet financial review required — project on hold</p>
+          <p className="mt-1 text-xs leading-5">Tiquet has placed this project on a financial hold. Planning and delivery may continue only where permitted by the existing controls; do not treat this project as financially cleared. FFPRO cannot remove this hold.</p>
+          {link.financeReviewReason&&<p className="mt-2 text-xs">Reason: {link.financeReviewReason}</p>}
+          {link.financeReviewOccurredAt&&<p className="mt-1 text-[11px] text-rose-800">Updated {new Date(link.financeReviewOccurredAt).toLocaleString()}</p>}
+        </div>
+      )}
+      {link.financeReviewStatus==='resolved'&&(
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p className="font-semibold">Financial review resolved by Tiquet</p>
+          <p className="mt-1 text-xs">This status was issued by Tiquet. FFPRO has no authority to change it.</p>
+        </div>
+      )}
       {(approved||closed||success)?(
         <p className="mt-4 flex items-center gap-2 rounded-lg bg-stone-50 p-3 text-sm text-stone-700">
           <CheckCircle2 size={16} className="text-stone-700"/>
