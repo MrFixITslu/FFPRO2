@@ -32,6 +32,8 @@ export async function initTiquetPlanningSchema(pool) {
   await ensurePlanningFileGrantsSchema(pool);
   await initProjectCosts(pool);
   await initCommercialStage(pool);
+  const {initTiquetFinanceReviewSchema}=await import('./tiquetFinanceReview.js');
+  await initTiquetFinanceReviewSchema(pool);
 }
 
 export async function createApprovedPlanningProject(pool, event) {
