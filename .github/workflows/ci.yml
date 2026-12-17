@@ -26,6 +26,11 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MrFixITslu/V79Tiquet
+          ref: 9c55fd59ed2a15f01ed8f8a1773ed1880d626b67
+          path: V79Tiquet
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
