@@ -1,11 +1,12 @@
-FROM node:22-slim AS builder
+ARG NODE_BASE=node@sha256:91c9ef1b2636b5943e0e486488df5c36593c32c4f6c3b42cde5324ec96dc42b1
+FROM ${NODE_BASE} AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM ${NODE_BASE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
