@@ -117,7 +117,7 @@ test('Tiquet signed finance-review events persist across the real PostgreSQL-to-
       }catch(error){await client.query('ROLLBACK');throw error;}
       finally{client.release();}
     };
-    const sender=async(init)=>requestHttps(init.url,init);
+    const sender=async(url,init)=>requestHttps(url,init);
     const sendSigned=async(event)=>{
       const body=JSON.stringify(event),timestamp=String(Date.now());
       const signature=signTiquetFinanceReview(secret,{timestamp,eventId:event.eventId,body});
