@@ -69,23 +69,23 @@ test('Tiquet signed finance-review events persist across the real PostgreSQL-to-
     await tiquet.query(
       'CREATE TABLE accounts(id TEXT PRIMARY KEY,hub_organization_id TEXT NOT NULL);'+
       'CREATE TABLE jobs(id TEXT NOT NULL,account_id TEXT NOT NULL,financeReviewRevision INTEGER NOT NULL DEFAULT 0,'+
-        'financeReviewStatus TEXT NOT NULL DEFAULT \\'clear\\',PRIMARY KEY(account_id,id));'+
+        'financeReviewStatus TEXT NOT NULL DEFAULT \'clear\',PRIMARY KEY(account_id,id));'+
       'CREATE TABLE tiquet_planning_outbox(account_id TEXT NOT NULL,job_id TEXT NOT NULL,status TEXT NOT NULL,'+
         'project_id TEXT,PRIMARY KEY(account_id,job_id));'+
       'CREATE TABLE tiquet_finance_review_outbox('+
         'event_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,job_id TEXT NOT NULL,organization_id TEXT NOT NULL,'+
         'project_id TEXT,revision INTEGER NOT NULL,review_status TEXT NOT NULL,'+
-        'delivery_status TEXT NOT NULL DEFAULT \\'pending\\',reason TEXT NOT NULL,actor TEXT NOT NULL,'+
+        'delivery_status TEXT NOT NULL DEFAULT \'pending\',reason TEXT NOT NULL,actor TEXT NOT NULL,'+
         'occurred_at TIMESTAMPTZ NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_attempt_at TIMESTAMPTZ,'+
         'lease_until TIMESTAMPTZ,delivered_at TIMESTAMPTZ,last_error TEXT,'+
         'UNIQUE(account_id,job_id,revision))'
     );
     await ffpro.query(
-      'CREATE TABLE projects(id UUID PRIMARY KEY,data JSONB NOT NULL DEFAULT \\'{}\\'::jsonb,'+
+      'CREATE TABLE projects(id UUID PRIMARY KEY,data JSONB NOT NULL DEFAULT \'{}\'::jsonb,'+
         'version INTEGER NOT NULL DEFAULT 1,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());'+
       'CREATE TABLE tiquet_planning_links('+
         'organization_id TEXT NOT NULL,tiquet_job_id TEXT NOT NULL,project_id UUID NOT NULL REFERENCES projects(id),'+
-        'finance_review_status TEXT NOT NULL DEFAULT \\'clear\\',finance_review_revision BIGINT NOT NULL DEFAULT 0,'+
+        'finance_review_status TEXT NOT NULL DEFAULT \'clear\',finance_review_revision BIGINT NOT NULL DEFAULT 0,'+
         'finance_review_reason TEXT,finance_review_event_id TEXT,finance_review_occurred_at TIMESTAMPTZ,'+
         'updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(organization_id,tiquet_job_id,project_id))'
     );
