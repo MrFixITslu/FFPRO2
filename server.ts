@@ -39,6 +39,7 @@ import aiNewsRoutes from './server/routes/aiNews.js';
 import platformRoutes from './server/routes/platform.js';
 import tiquetGatewayRoutes from './server/routes/tiquetGateway.js';
 import tiquetPlanningRoutes from './server/routes/tiquetPlanning.js';
+import {createTiquetFinanceReviewRouter} from './server/tiquetFinanceReview.js';
 import {planningUserRouter,planningGatewayRouter} from './server/routes/tiquetPlanningLifecycle.js';
 import tiquetPlanningSharedFilesRoutes from './server/routes/tiquetPlanningSharedFiles.js';
 import {sweepPlanningCallbacks} from './server/tiquetPlanningCallbacks.js';
@@ -210,6 +211,7 @@ async function bootstrap() {
   // shared secret and therefore must be mounted before browser CSRF checks.
   app.use('/api/gateway/webhooks', tiquetGatewayRoutes);
   app.use('/api/gateway/webhooks', tiquetPlanningRoutes);
+  app.use('/api/gateway/webhooks', createTiquetFinanceReviewRouter({pool:realPool,secret:process.env.TIQUET_PLANNING_GATEWAY_SECRET||''}));
   app.use('/api/gateway/webhooks', planningGatewayRouter);
   app.use('/api/gateway/webhooks', tiquetPlanningSharedFilesRoutes);
   app.use('/api', sameOriginOnly, csrfProtection);

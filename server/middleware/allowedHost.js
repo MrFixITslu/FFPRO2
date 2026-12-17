@@ -14,6 +14,7 @@ export function allowedHost(host, pathname, publicHost, internalHost = '') {
       // X-Tiquet-Planning-Secret and tenant/job/project scope individually.
       pathname === "/api/gateway/webhooks/tiquet/planning/approved" ||
       pathname === "/api/gateway/webhooks/tiquet/planning/closed" ||
+      pathname === "/api/gateway/webhooks/tiquet/finance-review" ||
       /^\/api\/gateway\/webhooks\/tiquet\/planning\/[^/]+\/files(?:\/[^/]+)?$/.test(pathname)
     )
   );

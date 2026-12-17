@@ -770,6 +770,10 @@ export interface BudgetEvent {
     approvedAt:string;
     planningStatus:'in-planning'|'review-ready'|'closed';
     approvedFileIds:string[];
+    financeReviewStatus?:'clear'|'review_required'|'resolved';
+    financeReviewRevision?:number;
+    financeReviewReason?:string;
+    financeReviewOccurredAt?:string;
   };
   tripDetails?: TripPlanDetails;
   startupDetails?: StartupPlanDetails;
